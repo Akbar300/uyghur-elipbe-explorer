@@ -250,8 +250,6 @@
  "audio/phrases/yaxshimusizmaenuyghurtilioeginiwatimaen.mp3": "ياخشىمۇسىز! مەن ئۇيغۇر تىلى ئۆگىنىۋاتىمەن.",
  "audio/examples/xorma.mp3": "خورما",
  "audio/examples/yaxshi.mp3": "ياخشى",
- "audio/examples/pizhama.mp3": "پىژاما",
- "audio/examples/inzheeneer.mp3": "ئىنژېنېر",
  "audio/examples/garazh.mp3": "گاراژ",
  "audio/examples/filim.mp3": "فىلىم",
  "audio/examples/tileefon.mp3": "تىلېفون",
@@ -373,5 +371,7 @@
  "audio/examples/badam.mp3": "بادام",
  "audio/examples/chapan.mp3": "چاپان",
  "audio/examples/dap.mp3": "داپ",
- "audio/examples/samsa.mp3": "سامسا"
+ "audio/examples/samsa.mp3": "سامسا",
+ "audio/examples/marozhni.mp3": "ماروژنى",
+ "audio/examples/azhun.mp3": "ئاژۇن"
 }

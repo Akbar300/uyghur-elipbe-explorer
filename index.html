@@ -1682,7 +1682,7 @@
     <section id="section-alphabet" class="view-section active">
         <!-- Warm Heritage Hero Strip (Hidden in Clean Focus Mode) -->
         <div class="heritage-hero heritage-only" id="heritage-hero">
-            <img id="heritage-hero-img" src="assets/culture/hero-courtyard.jpg" alt="Uyghur family reading together in a sunlit courtyard">
+            <img id="heritage-hero-img" src="assets/culture/hero-family-supa.jpg" alt="Uyghur family reading together on a traditional courtyard supa">
             <div class="heritage-hero-content">
                 <div>
                     <h2 class="heritage-hero-title uy-text">ئۇيغۇر ئېلىپبەسىگە خۇش كەپسىز!</h2>
@@ -2030,8 +2030,8 @@
         { id: 12, uey: "ژ", uly: "zh", ipa: "/ʒ/", type: "consonant", rightJoinOnly: true, iso: "ژ", init: "ژ", med: "ـژ", fin: "ـژ",
           words: [
             { uy: "ژۇرنال", uly: "zhurnal", en: "magazine", emoji: "📰", pos: "Initial" },
-            { uy: "پىژاما", uly: "pizhama", en: "pajamas", emoji: "👕", pos: "Medial" },
-            { uy: "ئىنژېنېر", uly: "inzhënër", en: "engineer", emoji: "👷", pos: "Medial" },
+            { uy: "ماروژنى", uly: "marozhni", en: "ice cream", emoji: "🍦", pos: "Medial" },
+            { uy: "ئاژۇن", uly: "azhun", en: "world", emoji: "🌍", pos: "Medial" },
             { uy: "گاراژ", uly: "garazh", en: "garage", emoji: "🚗", pos: "Final" }
           ] },
         { id: 13, uey: "س", uly: "s", ipa: "/s/", type: "consonant", rightJoinOnly: false, iso: "س", init: "سـ", med: "ـسـ", fin: "ـس",
@@ -3676,12 +3676,19 @@
         applyTheme(currentTheme === 'focus' ? 'heritage' : 'focus');
     }
 
+    const HERO_VIEWS = [
+        { src: 'assets/culture/hero-family-supa.jpg', nextLabel: '🏡 Courtyard View' },
+        { src: 'assets/culture/hero-courtyard.jpg', nextLabel: '📖 Storybook View' },
+        { src: 'assets/culture/illustration-study.jpg', nextLabel: '👨‍👩‍👧‍👦 Family View' }
+    ];
+    let heroViewIdx = 0;
+
     function toggleHeroArt() {
-        heroStorybook = !heroStorybook;
+        heroViewIdx = (heroViewIdx + 1) % HERO_VIEWS.length;
         const img = document.getElementById('heritage-hero-img');
         const btn = document.getElementById('hero-art-btn');
-        if (img) img.src = heroStorybook ? 'assets/culture/illustration-study.jpg' : 'assets/culture/hero-courtyard.jpg';
-        if (btn) btn.textContent = heroStorybook ? '📷 Photo View' : '📖 Storybook View';
+        if (img) img.src = HERO_VIEWS[heroViewIdx].src;
+        if (btn) btn.textContent = HERO_VIEWS[heroViewIdx].nextLabel;
     }
 
     function openCelebration(title, msg, onNext, nextLabel = 'Next →') {
