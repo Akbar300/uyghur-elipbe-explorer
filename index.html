@@ -2193,7 +2193,7 @@
                 <label for="voice-select"><strong>Voice:</strong></label>
                 <select id="voice-select" onchange="changeVoice(this.value)">
                     <option value="native" selected>🎙️ Clear Native</option>
-                    <option value="soft">🌙 Soft Warm</option>
+                    <option value="soft">✨ Anadil Warm</option>
                 </select>
             </div>
 
@@ -2328,7 +2328,8 @@
                 <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Blend consonants + vowels, build words from syllables, or read syllable-colored packs.</span>
             </div>
             <div class="panel-tabs">
-                <button class="panel-tab active" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">كىتابچىلار</span> Packs</button>
+                <button class="panel-tab active" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">سۆز ۋە جۈملە</span> Practice</button>
+                <button class="panel-tab" id="tab-reading-rhymes" style="display:none;" onclick="setReadingSubMode('rhymes', this)">📜 <span class="uy-text">قوشاقلار</span> Rhymes</button>
                 <button class="panel-tab" id="tab-reading-blend" onclick="setReadingSubMode('blend', this)">🧩 <span class="uy-text">قوشۇپ ئوقۇش</span> Blend &amp; Build</button>
             </div>
         </div>
@@ -3581,11 +3582,19 @@
         return uly.toLowerCase().replace(/[äëöü]/g, c => map[c]).replace(/[^a-z]/g, '');
     }
 
-    // Hybrid Audio Pipeline: supports Clear Native (default) and Soft Warm (audio/soft/ with automatic native fallback for vowels & zh)
+    // Hybrid Audio Pipeline: Clear Native (native letters + 244 native words + Anadil sentences)
+    // and Anadil Warm (audio/soft/examples/ Anadil words + Anadil sentences, native fallback for letters & bala)
     // One shared player, so rapid taps never overlap
     const player = new Audio();
     let playRequest = 0;
     let currentVoice = localStorage.getItem('uyghurVoice') || 'native';
+
+    function resolveVoicePath(mp3Path) {
+        if (currentVoice === 'soft' && mp3Path.startsWith('./audio/examples/')) {
+            return mp3Path.replace('./audio/', './audio/soft/');
+        }
+        return mp3Path;
+    }
 
     function changeVoice(voiceMode) {
         currentVoice = voiceMode === 'soft' ? 'soft' : 'native';
@@ -3609,9 +3618,9 @@
             });
         };
 
-        if (currentVoice === 'soft' && (mp3Path.startsWith('./audio/letters/') || mp3Path.startsWith('./audio/examples/'))) {
-            const softPath = mp3Path.replace('./audio/', './audio/soft/');
-            player.src = softPath;
+        const preferredPath = resolveVoicePath(mp3Path);
+        if (preferredPath !== mp3Path) {
+            player.src = preferredPath;
             player.play().catch(() => {
                 if (request === playRequest) tryNativeThenFallback();
             });
@@ -3933,12 +3942,47 @@
         return out;
     }
 
-    function playUyghurText(uyText) {
-        const uly = ueyToUly(uyText);
+    async function playUyghurText(uyText) {
+        const cleanText = String(uyText || '').trim();
+        if (!cleanText) return;
+        const uly = ueyToUly(cleanText);
         const slug = audioName(uly);
-        if (!slug) return;
-        // Try local example MP3 first, then phrase MP3, then browser fallback
-        playHybridAudio(`./audio/examples/${slug}.mp3`, uly);
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+
+        // 1. Try pre-recorded word MP3 (respecting voice switcher), then phrase MP3
+        if (slug) {
+            for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, `./audio/phrases/${slug}.mp3`]) {
+                try {
+                    player.src = candidate;
+                    player.playbackRate = isSlow ? 0.75 : 1.0;
+                    await player.play();
+                    return;
+                } catch {}
+                if (request !== playRequest) return;
+            }
+        }
+
+        // 2. If running locally with serve.py, synthesize live via /tts
+        const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (isLocal) {
+            try {
+                const res = await fetch('tts?text=' + encodeURIComponent(cleanText));
+                const ct = res.headers.get('content-type') || '';
+                if (!res.ok || !ct.startsWith('audio/')) throw new Error('no local tts');
+                const blob = await res.blob();
+                if (request !== playRequest) return;
+                if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+                player.src = URL.createObjectURL(blob);
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                await player.play();
+                return;
+            } catch {}
+        }
+
+        // 3. Last-resort browser phonetic fallback
+        if (request === playRequest) browserSpeak(uly);
     }
 
     // =========================================================================
@@ -3947,6 +3991,7 @@
     let readingLoaded = false;
     let readingDocs = [];
     let readingCategory = 'all';
+    let readingSubMode = 'packs';
     let currentReadingDoc = null;
     let currentReadingPageIdx = 0;
 
@@ -3997,7 +4042,7 @@
     async function initReadingPractice() {
         readingLoaded = true;
         try {
-            const res = await fetch('./private_data/uyghur_curriculum_clean.json');
+            const res = await fetch('./private_data/uyghur_curriculum_clean.json?v=3', { cache: 'no-store' });
             if (!res.ok) throw new Error('local curriculum not found');
             const data = await res.json();
             if (Array.isArray(data.documents) && data.documents.length > 0) {
@@ -4012,14 +4057,31 @@
             document.getElementById('reading-subtitle').textContent =
                 'Syllable-colored reading practice built from all 32 letters & everyday sentences. Tap any card to listen!';
         }
+        const hasRhymes = readingDocs.some(d => d.category === 'letter_rhymes_and_exercises');
+        const rhymeTab = document.getElementById('tab-reading-rhymes');
+        if (rhymeTab) rhymeTab.style.display = hasRhymes ? '' : 'none';
         renderReadingCatPills();
         renderReadingDocList();
+    }
+
+    function getActiveReadingPool() {
+        if (readingSubMode === 'rhymes') {
+            return readingDocs.filter(d => d.category === 'letter_rhymes_and_exercises');
+        }
+        return readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises');
     }
 
     function renderReadingCatPills() {
         const pills = document.getElementById('reading-cat-pills');
         pills.innerHTML = '';
-        const cats = ['all', ...new Set(readingDocs.map(d => d.category))];
+        if (readingSubMode === 'rhymes') {
+            pills.style.display = 'none';
+            return;
+        }
+        pills.style.display = '';
+        const pool = getActiveReadingPool();
+        const cats = ['all', ...new Set(pool.map(d => d.category))];
+        if (!cats.includes(readingCategory)) readingCategory = 'all';
         cats.forEach(cat => {
             const btn = document.createElement('button');
             btn.className = `uy-text ${readingCategory === cat ? 'active' : ''}`;
@@ -4036,7 +4098,8 @@
     function renderReadingDocList() {
         const listEl = document.getElementById('reading-doc-list');
         listEl.innerHTML = '';
-        const filtered = readingCategory === 'all' ? readingDocs : readingDocs.filter(d => d.category === readingCategory);
+        const pool = getActiveReadingPool();
+        const filtered = (readingSubMode === 'rhymes' || readingCategory === 'all') ? pool : pool.filter(d => d.category === readingCategory);
         filtered.forEach((doc, idx) => {
             const btn = document.createElement('button');
             const isSel = currentReadingDoc && currentReadingDoc.id === doc.id;
@@ -4058,7 +4121,8 @@
         currentReadingDoc = doc;
         currentReadingPageIdx = 0;
         document.querySelectorAll('#reading-doc-list .doc-item-btn').forEach(b => b.classList.remove('active'));
-        const filtered = readingCategory === 'all' ? readingDocs : readingDocs.filter(d => d.category === readingCategory);
+        const pool = getActiveReadingPool();
+        const filtered = (readingSubMode === 'rhymes' || readingCategory === 'all') ? pool : pool.filter(d => d.category === readingCategory);
         const idx = filtered.indexOf(doc);
         const btns = document.querySelectorAll('#reading-doc-list .doc-item-btn');
         if (btns[idx]) btns[idx].classList.add('active');
@@ -4091,6 +4155,7 @@
         content.innerHTML = '';
 
         const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
+        const isRhymeSheet = currentReadingDoc.category === 'letter_rhymes_and_exercises';
         if (isWordGrid) {
             const grid = document.createElement('div');
             grid.className = 'reading-tokens-grid';
@@ -4110,26 +4175,75 @@
                 });
             });
             content.appendChild(grid);
+        } else if (isRhymeSheet) {
+            // Render rhymes/poems (قوشاقلار) as one cohesive storybook reading page instead of chopped sentence cards
+            const sheet = document.createElement('div');
+            sheet.className = 'reading-line-card';
+            sheet.style.cssText = 'display:block; padding:22px 26px; cursor:default; background:var(--card-bg);';
+            const allLinesText = page.lines
+                .map(l => (l.tokens || []).map(t => t.text).join(' ').trim())
+                .filter(Boolean);
+            const fullText = allLinesText.join(' ');
+            const linesHtml = page.lines.map(line => {
+                const lineText = (line.tokens || []).map(t => t.text).join(' ').trim();
+                if (!lineText) return '';
+                const renderedTokens = (line.tokens || []).map(tok => {
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    return formatUyghurHTML(tok.text, null, customSegs);
+                }).join(' ');
+                return `<div style="margin-bottom:12px;">
+                    <div class="uy-text" style="font-size:1.55rem; line-height:2.1;">${renderedTokens}</div>
+                    <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
+                </div>`;
+            }).join('');
+            sheet.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border); direction:ltr;">
+                    <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
+                    <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
+                </div>
+                <div style="text-align:right; direction:rtl;">${linesHtml}</div>
+            `;
+            content.appendChild(sheet);
         } else {
+            const nonEmptyLines = page.lines
+                .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
+                .filter(x => x.text);
+            const avgLen = nonEmptyLines.length ? nonEmptyLines.reduce((a, x) => a + x.text.length, 0) / nonEmptyLines.length : 0;
+            const useCompactGrid = nonEmptyLines.length >= 3 && avgLen <= 28;
+
             const list = document.createElement('div');
             list.className = 'reading-lines-list';
-            page.lines.forEach(line => {
-                const lineText = (line.tokens || []).map(t => t.text).join(' ').trim();
-                if (!lineText) return;
+            if (useCompactGrid) {
+                list.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px;';
+            }
+            nonEmptyLines.forEach(({ line, text: lineText }) => {
                 const card = document.createElement('div');
                 card.className = 'reading-line-card';
+                card.style.cssText = useCompactGrid
+                    ? 'display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:12px 14px;'
+                    : 'display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px;';
                 card.onclick = () => playUyghurText(lineText);
                 const renderedTokens = (line.tokens || []).map(tok => {
                     const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
                     return formatUyghurHTML(tok.text, null, customSegs);
                 }).join(' ');
-                card.innerHTML = `
-                    <div style="flex:1;">
-                        <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
-                        <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:left;">${ueyToUly(lineText)}</div>
-                    </div>
-                    <button class="btn-secondary" style="padding:6px 10px;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
-                `;
+                if (useCompactGrid) {
+                    card.innerHTML = `
+                        <div class="uy-text" style="font-size:1.45rem; text-align:right; direction:rtl;">${renderedTokens}</div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; direction:ltr;">
+                            <span style="font-size:0.8rem; color:var(--text-secondary);">${ueyToUly(lineText)}</span>
+                            <button class="btn-secondary" style="padding:4px 8px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div style="flex:1; text-align:right;">
+                            <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
+                            <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
+                        </div>
+                        <button class="btn-secondary" style="padding:6px 10px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                    `;
+                }
                 list.appendChild(card);
             });
             content.appendChild(list);
@@ -4159,10 +4273,16 @@
     let builderSolved = 0;
 
     function setReadingSubMode(mode, btn) {
+        readingSubMode = mode;
         document.querySelectorAll('#section-reading .panel-tab').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
-        document.getElementById('reading-packs-view').style.display = mode === 'packs' ? 'block' : 'none';
+        const showPacksShell = mode === 'packs' || mode === 'rhymes';
+        document.getElementById('reading-packs-view').style.display = showPacksShell ? 'block' : 'none';
         document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
+        if (showPacksShell) {
+            renderReadingCatPills();
+            renderReadingDocList();
+        }
         if (mode === 'blend' && !blendInitialized) initBlendLab();
         scheduleHydrateSyllables();
     }
