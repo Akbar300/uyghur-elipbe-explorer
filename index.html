@@ -905,6 +905,165 @@
             visibility: hidden;
         }
 
+        .letter-tile .star-badge {
+            position: absolute;
+            bottom: 3px;
+            right: 5px;
+            font-size: 0.72rem;
+            line-height: 1;
+        }
+
+        .letter-tile.mastered {
+            border-color: var(--accent-secondary);
+            background: linear-gradient(180deg, #FFFDF9 0%, #FDF3DF 100%);
+        }
+
+        .progress-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+            direction: ltr;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .progress-track {
+            flex: 1;
+            height: 7px;
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent-secondary), var(--accent-primary));
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        /* Syllable Blending & Word Builder Lab */
+        .blend-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            width: 100%;
+        }
+
+        @media (min-width: 960px) {
+            .blend-grid {
+                grid-template-columns: 1.05fr 0.95fr;
+            }
+        }
+
+        .blend-card {
+            background: rgba(255, 253, 249, 0.94);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        [data-theme="focus"] .blend-card {
+            background: var(--bg-secondary);
+        }
+
+        .blend-stage {
+            background: var(--bg-primary);
+            border: 1.5px solid var(--border-color);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            margin: 10px 0 14px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .blend-result-uy {
+            font-size: 3.4rem;
+            line-height: 1.4;
+            color: var(--accent-primary);
+        }
+
+        .blend-picker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .blend-key {
+            background: var(--bg-primary);
+            border: 1.5px solid var(--border-color);
+            border-radius: 10px;
+            padding: 6px 4px;
+            font-size: 1.35rem;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.14s;
+        }
+
+        .blend-key:hover, .blend-key.active {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+            color: var(--accent-primary);
+        }
+
+        .blend-key.vowel-key.active {
+            border-color: var(--accent-teal);
+            background: #e6f4f4;
+            color: var(--accent-teal);
+        }
+
+        .syl-tray {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .syl-chip {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 1.65rem;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: all 0.14s;
+        }
+
+        .syl-chip:hover:not(:disabled) {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+            transform: translateY(-1px);
+        }
+
+        .syl-chip:disabled {
+            opacity: 0.38;
+            cursor: default;
+        }
+
+        .builder-answer-box {
+            min-height: 62px;
+            background: var(--bg-primary);
+            border: 2px dashed var(--border-color);
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            padding: 6px 14px;
+            margin: 10px 0;
+            color: var(--accent-primary);
+        }
+
         .sidebar-legend {
             display: flex;
             justify-content: center;
@@ -1844,6 +2003,8 @@
                     <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> 0.75x Slow
                 </label>
             </div>
+
+            <button class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="resetProgress()" title="Clear saved star progress">↻ Reset Stars</button>
         </div>
     </header>
 
@@ -1864,6 +2025,10 @@
         <div class="alphabet-workspace">
             <!-- Compact 32-Letter Sidebar -->
             <aside class="alphabet-sidebar">
+                <div class="progress-strip" title="Complete a letter's Word Practice drill to earn its gold star">
+                    <span>⭐ <strong id="mastery-count">0</strong> / 32</span>
+                    <div class="progress-track"><div class="progress-fill" id="mastery-fill"></div></div>
+                </div>
                 <div class="filter-pills">
                     <button class="active uy-text" onclick="filterAlphabet('all', this)">ھەممىسى (32)</button>
                     <button class="uy-text" onclick="filterAlphabet('vowel', this)">سوزۇق (8)</button>
@@ -1952,27 +2117,75 @@
         </div>
     </section>
 
-    <!-- SECTION 1B: READING PRACTICE (ئوقۇش مەشىقى — Curriculum Explorer) -->
+    <!-- SECTION 1B: READING PRACTICE & SYLLABLE BLENDING LAB (ئوقۇش مەشىقى) -->
     <section id="section-reading" class="view-section">
         <div class="pronouns-intro">
             <div>
-                <h2 class="uy-text" style="margin:0 0 2px; font-size:1.25rem; color:var(--accent-primary);">ئوقۇش مەشىقى — Syllable Reading Practice</h2>
-                <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Tap any word or line to hear it aloud. Toggle Syllables above to switch between color-coded and plain text.</span>
+                <h2 class="uy-text" style="margin:0 0 2px; font-size:1.25rem; color:var(--accent-primary);">ئوقۇش ۋە قوشۇپ ئوقۇش — Reading &amp; Syllable Blending</h2>
+                <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Blend consonants + vowels, build words from syllables, or read syllable-colored packs.</span>
             </div>
-            <div class="filter-pills" id="reading-cat-pills" style="margin:0;"></div>
+            <div class="panel-tabs">
+                <button class="panel-tab active" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">كىتابچىلار</span> Packs</button>
+                <button class="panel-tab" id="tab-reading-blend" onclick="setReadingSubMode('blend', this)">🧩 <span class="uy-text">قوشۇپ ئوقۇش</span> Blend &amp; Build</button>
+            </div>
         </div>
 
-        <div class="reading-workspace">
-            <aside class="reading-sidebar" id="reading-doc-list"></aside>
-            <div class="reading-stage" id="reading-stage">
-                <div class="panel-header" style="border-bottom:1px solid var(--border-color); padding-bottom:10px;">
-                    <div>
-                        <strong id="reading-doc-title" class="uy-text" style="font-size:1.25rem; color:var(--accent-primary);"></strong>
-                        <div id="reading-doc-info" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr;"></div>
+        <div id="reading-packs-view" style="width:100%;">
+            <div class="filter-pills" id="reading-cat-pills" style="margin-bottom:10px;"></div>
+            <div class="reading-workspace">
+                <aside class="reading-sidebar" id="reading-doc-list"></aside>
+                <div class="reading-stage" id="reading-stage">
+                    <div class="panel-header" style="border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+                        <div>
+                            <strong id="reading-doc-title" class="uy-text" style="font-size:1.25rem; color:var(--accent-primary);"></strong>
+                            <div id="reading-doc-info" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr;"></div>
+                        </div>
+                        <div id="reading-page-controls" style="display:flex; gap:6px; align-items:center; direction:ltr;"></div>
                     </div>
-                    <div id="reading-page-controls" style="display:flex; gap:6px; align-items:center; direction:ltr;"></div>
+                    <div id="reading-content"></div>
                 </div>
-                <div id="reading-content"></div>
+            </div>
+        </div>
+
+        <div id="reading-blend-view" style="display:none; width:100%;">
+            <div class="blend-grid">
+                <!-- Interactive Consonant + Vowel Blender -->
+                <div class="blend-card">
+                    <div class="panel-header">
+                        <strong>🔤 <span class="uy-text">بوغۇم قوشۇش</span> (Syllable Blender)</strong>
+                        <span style="font-size:0.78rem; color:var(--text-secondary); direction:ltr;">Pick a consonant + vowel</span>
+                    </div>
+                    <div class="blend-stage">
+                        <div id="blend-formula" style="font-size:1rem; color:var(--text-secondary); direction:rtl;"></div>
+                        <div id="blend-result" class="blend-result-uy uy-text">با</div>
+                        <div id="blend-uly" style="font-size:1rem; font-weight:700; color:var(--accent-teal); direction:ltr;">ba</div>
+                        <button class="btn-primary" style="margin-top:4px; padding:6px 14px;" onclick="speakBlendedSyllable()">🔊 Listen Syllable</button>
+                    </div>
+                    <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); direction:ltr; text-align:left;">1. Choose Vowel (سوزۇق تاۋۇش):</div>
+                    <div id="blend-vowels" class="blend-picker-grid"></div>
+                    <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); direction:ltr; text-align:left; margin-top:10px;">2. Choose Consonant (ئۈزۈك تاۋۇش):</div>
+                    <div id="blend-consonants" class="blend-picker-grid"></div>
+                </div>
+
+                <!-- Build-the-Word Syllable Puzzle -->
+                <div class="blend-card">
+                    <div class="panel-header">
+                        <strong>🧩 <span class="uy-text">سۆز تۈزۈش</span> (Build the Word)</strong>
+                        <span id="builder-score" style="font-size:0.82rem; font-weight:700; color:var(--accent-primary); direction:ltr;">Solved: 0 ⭐</span>
+                    </div>
+                    <div style="text-align:center; margin-top:10px;">
+                        <div id="builder-emoji" style="font-size:3rem; line-height:1.2;">🍎</div>
+                        <div id="builder-en" style="font-size:1.05rem; font-weight:700; direction:ltr; margin:4px 0;">apple</div>
+                        <button class="btn-secondary" onclick="playBuilderAudio()">🔊 Listen Hint</button>
+                    </div>
+                    <div id="builder-answer" class="builder-answer-box uy-text">...</div>
+                    <div id="builder-chips" class="syl-tray"></div>
+                    <div id="builder-feedback" style="text-align:center; font-weight:700; min-height:22px; font-size:0.9rem;"></div>
+                    <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
+                        <button class="btn-secondary" onclick="resetBuilderAnswer()">Clear</button>
+                        <button class="btn-primary" onclick="nextBuilderWord()">Next Word →</button>
+                    </div>
+                </div>
             </div>
         </div>
     </section>
@@ -2292,7 +2505,7 @@
         { id: 26, uey: "ئۇ", uly: "u", ipa: "/u/", type: "vowel", rightJoinOnly: true, iso: "ۇ / ئۇ", init: "ئۇ", med: "ـۇ / ـئۇ", fin: "ـۇ / ـئۇ",
           words: [
             { uy: "ئۇزۇن", uly: "uzun", en: "long", emoji: "📏", pos: "Initial & Medial" },
-            { uy: "ئۇچقۇچ", uly: "uchquch", en: "airplane", emoji: "✈️", pos: "Initial & Medial" },
+            { uy: "ئۇسسۇل", uly: "ussul", en: "dance", emoji: "💃", pos: "Initial & Medial" },
             { uy: "قۇش", uly: "qush", en: "bird", emoji: "🐦", pos: "Medial" },
             { uy: "سۇ", uly: "su", en: "water", emoji: "💧", pos: "Final" }
           ] },
@@ -2509,8 +2722,8 @@
             { emoji: "🟢", uy: "يېشىل", uly: "yëshil", en: "Green" },
             { emoji: "⚪", uy: "ئاق", uly: "aq", en: "White" },
             { emoji: "⚫", uy: "قارا", uly: "qara", en: "Black" },
-            { emoji: "🟠", uy: "قىزغۇچ سېرىق", uly: "qizghuch sëriq", en: "Orange" },
-            { emoji: "🟣", uy: "بىنەپشە", uly: "binäpshä", en: "Purple" },
+            { emoji: "🟠", uy: "ئاپېلسىن رەڭ", uly: "apëlsin räng", en: "Orange" },
+            { emoji: "🟣", uy: "سۆسۈن", uly: "sösün", en: "Purple" },
             { emoji: "🩷", uy: "ھال رەڭ", uly: "hal räng", en: "Pink" },
             { emoji: "🤎", uy: "قوڭۇر", uly: "qongur", en: "Brown" },
             { emoji: "🩶", uy: "كۈل رەڭ", uly: "kül räng", en: "Gray" },
@@ -2573,9 +2786,9 @@
             },
             {
                 title: "At the Table — تاماق ۋاقتىدا",
-                momUy: "نان ۋە ئىسسىق سۈت ئىچىڭ، بالام.",
-                momUly: "Nan wä issiq süt iching, balam.",
-                momEn: "Have some naan and warm milk, my child.",
+                momUy: "نان يەپ، ئىسسىق سۈت ئىچىڭ، بالام.",
+                momUly: "Nan yäp, issiq süt iching, balam.",
+                momEn: "Eat some naan and drink warm milk, my child.",
                 kidUy: "رەھمەت، ئاپا! ناھايىتى تەملىك ئىكەن.",
                 kidUly: "Rähmät, apa! Nahayiti tämlik ikän.",
                 kidEn: "Thank you, Mom! It is very delicious."
@@ -2594,8 +2807,8 @@
                 momUy: "مەن سىزنى ناھايىتى ياخشى كۆرىمەن، شېرىن چۈش كۆرۈڭ!",
                 momUly: "Män sizni nahayiti yaxshi körimän, shërin chüsh körüng!",
                 momEn: "I love you very much, sweet dreams!",
-                kidUy: "مەنمۇ سىزنى ياخشى كۆرىمەن، ئاپا! خەيرلىك كەچ!",
-                kidUly: "Mänmu sizni yaxshi körimän, apa! Xäyrlik käch!",
+                kidUy: "مەنمۇ سىزنى ياخشى كۆرىمەن، ئاپا! خەيرلىك تۈن!",
+                kidUly: "Mänmu sizni yaxshi körimän, apa! Xäyrlik tün!",
                 kidEn: "I love you too, Mom! Good night!"
             },
             {
@@ -2838,6 +3051,31 @@
         }
     }
 
+    // 32-Letter Star Map & Local Progress Tracking
+    let masteredLetters = new Set(JSON.parse(localStorage.getItem('uyghurMasteredLetters') || '[]'));
+
+    function markLetterMastered(letterId) {
+        masteredLetters.add(letterId);
+        localStorage.setItem('uyghurMasteredLetters', JSON.stringify([...masteredLetters]));
+        updateMasteryUI();
+        renderAlphabet(currentFilter);
+    }
+
+    function updateMasteryUI() {
+        const count = masteredLetters.size;
+        const countEl = document.getElementById('mastery-count');
+        const fillEl = document.getElementById('mastery-fill');
+        if (countEl) countEl.textContent = count;
+        if (fillEl) fillEl.style.width = `${Math.round((count / 32) * 100)}%`;
+    }
+
+    function resetProgress() {
+        masteredLetters.clear();
+        localStorage.removeItem('uyghurMasteredLetters');
+        updateMasteryUI();
+        renderAlphabet(currentFilter);
+    }
+
     // Render Alphabet Grid
     function renderAlphabet(filter = 'all') {
         currentFilter = filter;
@@ -2847,19 +3085,21 @@
 
         ALPHABET.forEach(item => {
             if (filter !== 'all' && item.type !== filter) return;
-
+            const isMastered = masteredLetters.has(item.id);
             const tile = document.createElement('div');
-            tile.className = `letter-tile ${item.type === 'vowel' ? 'is-vowel' : ''} ${showUly ? '' : 'hide-uly'} ${currentLetter && currentLetter.id === item.id ? 'selected' : ''}`;
+            tile.className = `letter-tile ${item.type === 'vowel' ? 'is-vowel' : ''} ${showUly ? '' : 'hide-uly'} ${currentLetter && currentLetter.id === item.id ? 'selected' : ''} ${isMastered ? 'mastered' : ''}`;
             tile.onclick = () => selectLetter(item, true);
 
             tile.innerHTML = `
                 <span class="badge-type" title="${item.type}"></span>
                 ${item.rightJoinOnly ? '<span class="right-join-dot" title="Right-joining only">⇢</span>' : ''}
+                ${isMastered ? '<span class="star-badge" title="Mastered!">⭐</span>' : ''}
                 <span class="main-char uy-text">${item.uey}</span>
                 <span class="uly-hint">${item.uly}</span>
             `;
             grid.appendChild(tile);
         });
+        updateMasteryUI();
     }
 
     function filterAlphabet(type, btn) {
@@ -3027,6 +3267,7 @@
         const total = currentLetter.words.length;
 
         if (drillQueue.length === 0) {
+            markLetterMastered(currentLetter.id);
             container.innerHTML = `
                 <div class="letter-drill-box">
                     <div style="font-size:2.4rem;">🎉</div>
@@ -3683,6 +3924,163 @@
     function stepReadingPage(delta) {
         currentReadingPageIdx = Math.max(0, currentReadingPageIdx + delta);
         renderReadingPage();
+    }
+
+    // =========================================================================
+    // SYLLABLE BLENDING LAB & BUILD-THE-WORD PUZZLE (قوشۇپ ئوقۇش)
+    // =========================================================================
+    const BLEND_VOWELS = [
+        { bare: 'ا', uly: 'a' }, { bare: 'ە', uly: 'ä' }, { bare: 'و', uly: 'o' }, { bare: 'ۇ', uly: 'u' },
+        { bare: 'ۆ', uly: 'ö' }, { bare: 'ۈ', uly: 'ü' }, { bare: 'ې', uly: 'ë' }, { bare: 'ى', uly: 'i' }
+    ];
+    const BLEND_CONSONANTS = ALPHABET.filter(l => l.type === 'consonant' && l.uey !== 'ڭ');
+    let blendCons = BLEND_CONSONANTS[0]; // ب
+    let blendVowel = BLEND_VOWELS[0];    // ا
+    let blendInitialized = false;
+    let builderWords = [];
+    let builderTarget = null;
+    let builderPicked = [];
+    let builderSolved = 0;
+
+    function setReadingSubMode(mode, btn) {
+        document.querySelectorAll('#section-reading .panel-tab').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        document.getElementById('reading-packs-view').style.display = mode === 'packs' ? 'block' : 'none';
+        document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
+        if (mode === 'blend' && !blendInitialized) initBlendLab();
+        scheduleHydrateSyllables();
+    }
+
+    function initBlendLab() {
+        blendInitialized = true;
+        // Render vowel keys
+        const vGrid = document.getElementById('blend-vowels');
+        vGrid.innerHTML = '';
+        BLEND_VOWELS.forEach((v, i) => {
+            const b = document.createElement('button');
+            b.className = `blend-key vowel-key uy-text ${i === 0 ? 'active' : ''}`;
+            b.textContent = v.bare;
+            b.onclick = () => {
+                blendVowel = v;
+                vGrid.querySelectorAll('.blend-key').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                updateBlendDisplay(true);
+            };
+            vGrid.appendChild(b);
+        });
+        // Render consonant keys
+        const cGrid = document.getElementById('blend-consonants');
+        cGrid.innerHTML = '';
+        BLEND_CONSONANTS.forEach((c, i) => {
+            const b = document.createElement('button');
+            b.className = `blend-key uy-text ${i === 0 ? 'active' : ''}`;
+            b.textContent = c.uey;
+            b.onclick = () => {
+                blendCons = c;
+                cGrid.querySelectorAll('.blend-key').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                updateBlendDisplay(true);
+            };
+            cGrid.appendChild(b);
+        });
+        updateBlendDisplay(false);
+
+        // Build-the-Word pool (all unique 2+ syllable words from ALPHABET with real audio)
+        const seen = new Set();
+        builderWords = [];
+        ALPHABET.forEach(l => l.words.forEach(w => {
+            const syls = splitUyghurWord(w.uy);
+            if (syls.length >= 2 && !seen.has(w.uy)) {
+                seen.add(w.uy);
+                builderWords.push({ ...w, syls });
+            }
+        }));
+        nextBuilderWord();
+    }
+
+    function updateBlendDisplay(speak) {
+        const joined = blendCons.uey + blendVowel.bare;
+        const uly = blendCons.uly + blendVowel.uly;
+        document.getElementById('blend-formula').innerHTML = `<span class="uy-text">${blendCons.uey}</span> + <span class="uy-text">${blendVowel.bare}</span> =`;
+        document.getElementById('blend-result').textContent = joined;
+        document.getElementById('blend-uly').textContent = `${uly} (${blendCons.rightJoinOnly ? 'unjoined' : 'joined'})`;
+        if (speak) speakBlendedSyllable();
+    }
+
+    function speakBlendedSyllable() {
+        const uly = blendCons.uly + blendVowel.uly;
+        // If consonant + ە, we have native/soft letter clip; otherwise try phrase or browser phonetic
+        if (blendVowel.bare === 'ە') {
+            playHybridAudio(`./audio/soft/letters/${audioName(blendCons.uly)}.mp3`, uly);
+        } else {
+            browserSpeak(uly);
+        }
+    }
+
+    function nextBuilderWord() {
+        if (!builderWords.length) return;
+        builderTarget = builderWords[Math.floor(Math.random() * builderWords.length)];
+        builderPicked = [];
+        document.getElementById('builder-emoji').textContent = builderTarget.emoji || '✨';
+        document.getElementById('builder-en').textContent = `${builderTarget.en} (${builderTarget.syls.length} syllables)`;
+        document.getElementById('builder-feedback').textContent = '';
+        renderBuilderState();
+        playBuilderAudio();
+    }
+
+    function playBuilderAudio() {
+        if (!builderTarget) return;
+        playHybridAudio(`./audio/examples/${audioName(builderTarget.uly)}.mp3`, builderTarget.uly);
+    }
+
+    function resetBuilderAnswer() {
+        builderPicked = [];
+        document.getElementById('builder-feedback').textContent = '';
+        renderBuilderState();
+    }
+
+    function renderBuilderState() {
+        const ansEl = document.getElementById('builder-answer');
+        const chipsEl = document.getElementById('builder-chips');
+        const built = builderPicked.map(idx => builderTarget.syls[idx]).join('');
+        ansEl.innerHTML = built ? formatUyghurHTML(built) : '<span style="opacity:0.35; font-size:1.1rem; direction:ltr;">Tap syllables in order...</span>';
+
+        if (!builderTarget._order) {
+            builderTarget._order = builderTarget.syls.map((_, i) => i).sort(() => Math.random() - 0.5);
+            if (builderTarget._order.every((v, i) => v === i) && builderTarget._order.length > 1) {
+                builderTarget._order.reverse();
+            }
+        }
+        chipsEl.innerHTML = '';
+        builderTarget._order.forEach(idx => {
+            const btn = document.createElement('button');
+            btn.className = 'syl-chip uy-text';
+            btn.textContent = builderTarget.syls[idx];
+            btn.disabled = builderPicked.includes(idx);
+            btn.onclick = () => {
+                builderPicked.push(idx);
+                renderBuilderState();
+                if (builderPicked.length === builderTarget.syls.length) {
+                    const attempt = builderPicked.map(i => builderTarget.syls[i]).join('');
+                    const fb = document.getElementById('builder-feedback');
+                    if (attempt === builderTarget.uy) {
+                        builderSolved += 1;
+                        document.getElementById('builder-score').textContent = `Solved: ${builderSolved} ⭐`;
+                        fb.style.color = '#10b981';
+                        fb.textContent = `ئاپىرىن! ${builderTarget.uy} (${builderTarget.uly})`;
+                        playBuilderAudio();
+                        delete builderTarget._order;
+                        setTimeout(nextBuilderWord, 1250);
+                    } else {
+                        fb.style.color = '#ef4444';
+                        fb.textContent = 'قايتا سىناپ بېقىڭ (Try another order!)';
+                        setTimeout(resetBuilderAnswer, 850);
+                    }
+                }
+            };
+            chipsEl.appendChild(btn);
+        });
+        scheduleHydrateSyllables();
     }
 
     // 8 Voiced / Voiceless Minimal Pairs for Phonics Practice

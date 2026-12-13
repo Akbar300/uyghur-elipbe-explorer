@@ -28,7 +28,18 @@ Read `AGENTS.md` first for project rules.
   - Hero banner with 1-click **Photo (`hero-courtyard.jpg`) / Storybook (`illustration-study.jpg`)** toggle.
   - **"ئاپىرىن!" Celebration Modal** (`illustration-dance.jpg`) on letter drill completion and 5-streak Quiz milestones.
   - **Culture Corner (`مەدەنىيەت`)** tab with 12-item interactive heritage deck, `cultural-poster.jpg`, `kids-classroom.jpg`, and `kids-dance-photo.jpg`.
-- **Production deployment**: Live on Vercel at `https://uyghur-elipbe-explorer.vercel.app` (auto-deploys on push to `main`).
+- **Interactive Syllable Blending Lab & Build-the-Word Puzzle (`قوشۇپ ئوقۇش`)**:
+  - Inside `Reading` → `Blend & Build`: interactive Consonant + Vowel blender showing live joined/unjoined Uyghur syllables, plus a scrambled-syllable **Build-the-Word** puzzle with audio hints.
+- **32-Letter Star Map & Local Progress Tracking**:
+  - Tracks mastered letters (`⭐ 0 / 32`) in `localStorage` with gold star badges on mastered letter tiles and a `↻ Reset Stars` control in `⚙️ Settings`.
+- **Voice Switcher & Hydrated Reading Audio**:
+  - `⚙️ Settings` includes **Voice (`🎙️ Clear Native` / `🌙 Soft Warm`)** switcher backed by `audio/soft/` with automatic native fallback for the 8 pure vowels & `ژ` words.
+  - Hydrated **162 native Level 5 & 6 reading word MP3s** into `audio/examples/` via `scripts/hydrate_reading_audio.py`.
+  - Ready-to-run Google Colab notebook (`scripts/anadil_tts_colab.ipynb`) for `Anadilorg/Anadil_Uyghur_TTS` (MIT, 48 kHz).
+- **Linguistic Polish & Mobile/Tablet UX**:
+  - Fixed `نان يەپ، ئىسسىق سۈت ئىچىڭ`, `خەيرلىك تۈن!`, `ئۇسسۇل`, `سۆسۈن`, `ئاپېلسىن رەڭ`, and replaced `ژ` words with `ژۇرنال`, `ماروژنى`, `ئاژۇن`, `گاراژ` (all with native audio).
+  - Compact top bar with collapsible `⚙️ Settings` drawer, `860px` tablet/desktop side-by-side split, auto-pronounce on letter click, mobile popup modal with `✕ Close`, 12 cropped hand-painted culture icons, and fixed Converter `Read Aloud`.
+- **Production deployment**: Live on Vercel at `https://uyghur-elipbe-explorer.vercel.app`.
 
 ## Open / Next
 - **Native speaker review**: Check dialogues, new sentences, and word choices (`خەيرلىك كەچ`, "drink" with bread, `ئۇچقۇچ`, purple/orange).
