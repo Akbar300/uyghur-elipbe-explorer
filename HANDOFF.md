@@ -18,9 +18,17 @@ Read `AGENTS.md` first for project rules.
   - Added `scripts/clean_curriculum.py` and sanitized all 25 homework PDFs into gitignored `private_data/uyghur_curriculum_clean.json` (2,738 clean tokens, 677 syllable-colored tokens).
   - Reading tab loads `private_data/uyghur_curriculum_clean.json` locally and falls back cleanly to a built-in 4-pack syllable reading deck when deployed publicly without `private_data/`.
 - **Audio upgrades**:
-  - Fixed `audio/letters/ae.mp3` (`ئە`) to a clean pure `/ɛ/` vowel (old take backed up in `audio/letters_bare/ae_old.mp3`).
-  - Generated 104+ new MP3s for all new words, sentences, dialogues, and pronouns via `make_audio.py`.
-  - Filled missing `audio/letters/zh.mp3` (`ژ`) and `audio/examples/zhurnal.mp3` (`ژۇرنال`) from `gheyret/uyghur-dictionary` — all 32/32 letters now have real Uyghur audio.
+  - Replaced all **8 vowel letter MP3s** (`ئا، ئە، ئو، ئۇ، ئۆ، ئۈ، ئې، ئى`) + **`ژ`** + **`ژۇرنال`** with native `gheyret/uyghur-dictionary` recordings (all 32/32 letters now have clean Uyghur audio).
+  - Updated `make_audio.py` (`synth_text()`) to insert a natural 380 ms pause at `!` / `؟` / `.` sentence boundaries and regenerated all 6 mid-phrase `!` phrases.
+  - Generated 114+ new MP3s (including 10 new Culture Corner words).
+  - Local-only `audio_preview.html` (gitignored) available at `http://localhost:8788/audio_preview.html` for A/B comparison of `ixxan` TTS vs native `uyghur-dictionary`.
+- **Uyghur Heritage Theme & Cultural Assets (`assets/culture/`)**:
+  - Warm Heritage palette (`#FDF8F0` parchment, `#FFFDF9` cards, `#B8333A` Pomegranate Crimson, `#2A7B7C` Kashgar Turquoise, `#C9973E` Reward Gold, `#2C1E16` ink) with 1-click **Warm Heritage / Clean Focus** toggle in the top bar.
+  - Inline SVG Atlas Ikat geometric ribbon and subtle corner ornaments (hidden in Clean Focus mode).
+  - Hero banner with 1-click **Photo (`hero-courtyard.jpg`) / Storybook (`illustration-study.jpg`)** toggle.
+  - **"ئاپىرىن!" Celebration Modal** (`illustration-dance.jpg`) on letter drill completion and 5-streak Quiz milestones.
+  - **Culture Corner (`مەدەنىيەت`)** tab with 12-item interactive heritage deck, `cultural-poster.jpg`, `kids-classroom.jpg`, and `kids-dance-photo.jpg`.
+- **Production deployment**: Live on Vercel at `https://uyghur-elipbe-explorer.vercel.app` (auto-deploys on push to `main`).
 
 ## Open / Next
 - **Native speaker review**: Check dialogues, new sentences, and word choices (`خەيرلىك كەچ`, "drink" with bread, `ئۇچقۇچ`, purple/orange).

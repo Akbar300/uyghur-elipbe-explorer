@@ -43,42 +43,50 @@
         }
 
         :root {
-            --bg-primary: #f2f8f6;
-            --bg-secondary: #ffffff;
-            --bg-accent-soft: #e6f4f0;
-            --text-primary: #173533;
-            --text-secondary: #4e6e6c;
-            --accent-primary: #007A5E;
-            --accent-hover: #006049;
-            --accent-secondary: #E0C068;
-            --syl-a: #007A5E;
-            --syl-b: #d97706;
-            --syl-c: #2563eb;
-            --border-color: #cde3dd;
-            --shadow-sm: 0 3px 8px rgba(0, 50, 40, 0.05);
-            --shadow-md: 0 8px 20px rgba(0, 50, 40, 0.08);
+            /* Warm Uyghur Heritage Theme (Default) */
+            --bg-primary: #FDF8F0;
+            --bg-secondary: #FFFDF9;
+            --bg-accent-soft: #F7EFE1;
+            --text-primary: #2C1E16;
+            --text-secondary: #6B5749;
+            --accent-primary: #B8333A;
+            --accent-hover: #98262C;
+            --accent-teal: #2A7B7C;
+            --accent-teal-hover: #1F5F60;
+            --accent-secondary: #C9973E;
+            --syl-a: #B8333A;
+            --syl-b: #1F6B6C;
+            --syl-c: #9A6B16;
+            --border-color: #E6D5B8;
+            --shadow-sm: 0 3px 10px rgba(74, 44, 24, 0.06);
+            --shadow-md: 0 10px 24px rgba(74, 44, 24, 0.09);
             --uyghur-font: 'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif;
             --uyghur-weight: 700;
             --app-max-width: 1680px;
         }
 
-        @media (prefers-color-scheme: dark) {
-            :root {
-                --bg-primary: #0f1c1b;
-                --bg-secondary: #172928;
-                --bg-accent-soft: #1e3735;
-                --text-primary: #e8f5f3;
-                --text-secondary: #9bbab7;
-                --accent-primary: #10b981;
-                --accent-hover: #059669;
-                --accent-secondary: #eab308;
-                --syl-a: #34d399;
-                --syl-b: #fbbf24;
-                --syl-c: #60a5fa;
-                --border-color: #284543;
-                --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.25);
-                --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.35);
-            }
+        [data-theme="focus"] {
+            /* Clean Focus Mode (Classroom Projectors & Distraction-Free Reading) */
+            --bg-primary: #F8FAFC;
+            --bg-secondary: #FFFFFF;
+            --bg-accent-soft: #EEF4F4;
+            --text-primary: #111827;
+            --text-secondary: #4B5563;
+            --accent-primary: #1F5F60;
+            --accent-hover: #174B4C;
+            --accent-teal: #2A7B7C;
+            --accent-teal-hover: #1F5F60;
+            --accent-secondary: #B45309;
+            --syl-a: #0F766E;
+            --syl-b: #B45309;
+            --syl-c: #1D4ED8;
+            --border-color: #E2E8F0;
+            --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.04);
+            --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.06);
+        }
+
+        [data-theme="focus"] .heritage-only {
+            display: none !important;
         }
 
         * {
@@ -243,6 +251,225 @@
         .reading-line-card:hover {
             border-color: var(--accent-primary);
             background: var(--bg-accent-soft);
+        }
+
+        /* Atlas Geometric Top Ribbon & Decorative Heritage Accents */
+        .atlas-ribbon {
+            width: 100%;
+            max-width: var(--app-max-width);
+            height: 9px;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            box-shadow: 0 2px 6px rgba(184, 51, 58, 0.14);
+        }
+
+        .atlas-ribbon svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .heritage-hero {
+            position: relative;
+            width: 100%;
+            height: 92px;
+            border-radius: 14px;
+            overflow: hidden;
+            margin-bottom: 12px;
+            border: 1.5px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+        }
+
+        .heritage-hero img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 35%;
+            z-index: 0;
+        }
+
+        .heritage-hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(44, 30, 22, 0.72) 0%, rgba(44, 30, 22, 0.38) 52%, rgba(44, 30, 22, 0.78) 100%);
+            z-index: 1;
+        }
+
+        .heritage-hero-content {
+            position: relative;
+            z-index: 2;
+            color: #FFFDF9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 12px;
+        }
+
+        .heritage-hero-title {
+            font-size: 1.35rem;
+            color: #FFFDF9;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+            margin: 0;
+        }
+
+        .heritage-hero-sub {
+            font-size: 0.82rem;
+            color: #F7EFE1;
+            direction: ltr;
+            opacity: 0.95;
+        }
+
+        .hero-mode-btn {
+            background: rgba(255, 253, 249, 0.2);
+            backdrop-filter: blur(6px);
+            border: 1px solid rgba(255, 253, 249, 0.45);
+            color: #FFFDF9;
+            padding: 5px 11px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .hero-mode-btn:hover {
+            background: rgba(255, 253, 249, 0.34);
+        }
+
+        .theme-toggle-btn {
+            background: var(--bg-accent-soft);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s;
+        }
+
+        .theme-toggle-btn:hover {
+            border-color: var(--accent-primary);
+        }
+
+        /* Corner Ornament Flourishes on Detail & Modal */
+        #detail-view {
+            position: relative;
+        }
+
+        .corner-ornament {
+            position: absolute;
+            width: 26px;
+            height: 26px;
+            pointer-events: none;
+            opacity: 0.65;
+        }
+
+        .corner-ornament.tl { top: 6px; left: 6px; }
+        .corner-ornament.tr { top: 6px; right: 6px; transform: scaleX(-1); }
+        .corner-ornament.bl { bottom: 6px; left: 6px; transform: scaleY(-1); }
+        .corner-ornament.br { bottom: 6px; right: 6px; transform: scale(-1, -1); }
+
+        /* Culture & Community Showcase Tab */
+        .culture-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 16px;
+            width: 100%;
+        }
+
+        @media (min-width: 1024px) {
+            .culture-layout {
+                grid-template-columns: 1.25fr 0.75fr;
+            }
+        }
+
+        .culture-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .culture-photo {
+            width: 100%;
+            height: 210px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .culture-poster {
+            width: 100%;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            display: block;
+            object-fit: cover;
+        }
+
+        /* Celebration Modal ("ئاپىرىن!") */
+        .celebration-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(44, 30, 22, 0.58);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .celebration-backdrop.open {
+            display: flex;
+        }
+
+        .celebration-modal {
+            position: relative;
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-secondary);
+            border-radius: 22px;
+            max-width: 520px;
+            width: 100%;
+            overflow: hidden;
+            box-shadow: 0 24px 60px rgba(44, 30, 22, 0.35);
+            text-align: center;
+        }
+
+        .celebration-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+        }
+
+        .celebration-body {
+            padding: 18px 22px 22px;
+        }
+
+        .apirin-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #B8333A, #98262C);
+            color: #FFFDF9;
+            border: 2px solid #C9973E;
+            border-radius: 999px;
+            padding: 6px 24px;
+            font-size: 1.75rem;
+            margin-top: -34px;
+            position: relative;
+            box-shadow: 0 6px 16px rgba(184, 51, 58, 0.35);
         }
 
         /* Unified Top App Bar */
@@ -1368,6 +1595,22 @@
 </head>
 <body>
 
+    <!-- Lightweight Inline SVG Atlas Ikat Geometric Ribbon (Heritage Mode) -->
+    <div class="atlas-ribbon heritage-only" aria-hidden="true">
+        <svg viewBox="0 0 1200 10" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <pattern id="atlas-ikat" width="48" height="10" patternUnits="userSpaceOnUse">
+                    <rect width="48" height="10" fill="#B8333A"/>
+                    <polygon points="0,5 12,0 24,5 12,10" fill="#C9973E"/>
+                    <polygon points="4,5 12,2 20,5 12,8" fill="#2A7B7C"/>
+                    <polygon points="24,5 36,0 48,5 36,10" fill="#2C1E16"/>
+                    <polygon points="28,5 36,2 44,5 36,8" fill="#FDF8F0"/>
+                </pattern>
+            </defs>
+            <rect width="1200" height="10" fill="url(#atlas-ikat)"/>
+        </svg>
+    </div>
+
     <!-- Unified Compact Top App Bar -->
     <header class="app-topbar">
         <div class="brand-block">
@@ -1393,6 +1636,9 @@
             </button>
             <button class="nav-tab" onclick="switchSection('quiz', this)">
                 <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
+            </button>
+            <button class="nav-tab" onclick="switchSection('culture', this)">
+                <bdi class="uy-text" dir="rtl" lang="ug">مەدەنىيەت</bdi> Culture
             </button>
         </nav>
 
@@ -1425,11 +1671,27 @@
                     <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> 0.75x Slow
                 </label>
             </div>
+
+            <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">
+                🎨 Heritage
+            </button>
         </div>
     </header>
 
     <!-- SECTION 1: ALPHABET & WORD PRACTICE WORKSPACE -->
     <section id="section-alphabet" class="view-section active">
+        <!-- Warm Heritage Hero Strip (Hidden in Clean Focus Mode) -->
+        <div class="heritage-hero heritage-only" id="heritage-hero">
+            <img id="heritage-hero-img" src="assets/culture/hero-courtyard.jpg" alt="Uyghur family reading together in a sunlit courtyard">
+            <div class="heritage-hero-content">
+                <div>
+                    <h2 class="heritage-hero-title uy-text">ئۇيغۇر ئېلىپبەسىگە خۇش كەپسىز!</h2>
+                    <div class="heritage-hero-sub">Welcome to Uyghur Elipbe — Alphabet, Syllables, Audio &amp; Writing Practice</div>
+                </div>
+                <button class="hero-mode-btn" id="hero-art-btn" onclick="toggleHeroArt()">📖 Storybook View</button>
+            </div>
+        </div>
+
         <div class="alphabet-workspace">
             <!-- Compact 32-Letter Sidebar -->
             <aside class="alphabet-sidebar">
@@ -1448,6 +1710,8 @@
 
             <!-- Detailed Inspector + Word Practice + Tracing Pad -->
             <div id="detail-view">
+                <svg class="corner-ornament tl heritage-only" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26V6C2 3.8 3.8 2 6 2H26M6 18V10C6 7.8 7.8 6 10 6H18" fill="none" stroke="#C9973E" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#B8333A"/></svg>
+                <svg class="corner-ornament tr heritage-only" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26V6C2 3.8 3.8 2 6 2H26M6 18V10C6 7.8 7.8 6 10 6H18" fill="none" stroke="#C9973E" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#B8333A"/></svg>
                 <div class="detail-header">
                     <div class="detail-hero">
                         <span id="detail-char" class="uy-text"></span>
@@ -1626,6 +1890,62 @@
             <p id="quiz-feedback" style="margin-top: 16px; font-weight: 700; min-height: 24px;"></p>
         </div>
     </section>
+
+    <!-- SECTION 6: CULTURE CORNER & COMMUNITY SCHOOLS (مەدەنىيەت) -->
+    <section id="section-culture" class="view-section">
+        <div class="pronouns-intro">
+            <div>
+                <h2 class="uy-text" style="margin:0 0 2px; font-size:1.25rem; color:var(--accent-primary);">ئۇيغۇر مەدەنىيىتى — Culture Corner &amp; Community Schools</h2>
+                <span dir="ltr" style="font-size:0.84rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Tap any cultural card to hear its Uyghur name, explore the 12-item heritage poster, and learn with family &amp; weekend schools.</span>
+            </div>
+        </div>
+
+        <div class="culture-layout">
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="culture-card">
+                    <strong style="font-size:1rem; color:var(--accent-primary); display:block; margin-bottom:10px;">🌟 <span class="uy-text">مەدەنىيەت سۆزلۈكلىرى</span> (12 Uyghur Heritage Treasures)</strong>
+                    <div id="culture-deck-grid" class="kids-grid"></div>
+                </div>
+
+                <div class="culture-card">
+                    <img class="culture-photo" src="assets/culture/kids-classroom.jpg" loading="lazy" alt="Uyghur children learning together in a weekend community school">
+                    <h3 class="uy-text" style="margin:0 0 4px; color:var(--accent-teal);">ئائىلىلەر ۋە مەكتەپلەر ئۈچۈن — For Families &amp; Weekend Schools</h3>
+                    <p style="margin:0; font-size:0.88rem; color:var(--text-secondary); direction:ltr; text-align:left; line-height:1.55;">
+                        Built as a free, non-commercial learning space for diaspora families, parents, and weekend community classrooms. Switch to <strong>Clean Focus</strong> in the top bar for distraction-free projector lessons and reading checks!
+                    </p>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:14px;">
+                <div class="culture-card">
+                    <strong style="font-size:0.95rem; color:var(--accent-primary); display:block; margin-bottom:10px;">🖼️ <span class="uy-text">مەدەنىيەت رەسىمى</span> (Heritage Poster)</strong>
+                    <img class="culture-poster" src="assets/culture/cultural-poster.jpg" loading="lazy" alt="12-item Uyghur cultural heritage poster">
+                </div>
+
+                <div class="culture-card">
+                    <img class="culture-photo" src="assets/culture/kids-dance-photo.jpg" loading="lazy" alt="Uyghur children dancing in a sunlit courtyard with traditional Dap drum">
+                    <strong style="font-size:0.92rem; color:var(--accent-teal); display:block; direction:ltr; text-align:left;">Celebration &amp; Joy in Every Lesson</strong>
+                    <span style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; display:block; text-align:left; margin-top:2px;">Complete any letter word drill or hit a 5-streak in Quiz to earn an <strong>ئاپىرىن! (Bravo!)</strong> celebration.</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CELEBRATION MODAL ("ئاپىرىن!") -->
+    <div class="celebration-backdrop" id="celebration-modal" onclick="if(event.target===this) closeCelebration()">
+        <div class="celebration-modal">
+            <img class="celebration-img" src="assets/culture/illustration-dance.jpg" loading="lazy" alt="Watercolor illustration of Uyghur children celebrating with dance and Dap drum">
+            <div class="celebration-body">
+                <div class="apirin-badge uy-text">ئاپىرىن!</div>
+                <h3 id="celebration-title" style="margin:12px 0 6px; font-size:1.2rem; direction:ltr;">Bravo! Wonderful work!</h3>
+                <p id="celebration-msg" style="margin:0 0 16px; color:var(--text-secondary); font-size:0.9rem; direction:ltr;"></p>
+                <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+                    <button class="btn-secondary" onclick="closeCelebration()">Keep Practicing</button>
+                    <button class="btn-primary" id="celebration-next-btn" onclick="celebrationNextAction()">Next Letter →</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
     // Complete 32-letter Uyghur Alphabet with 4 practice words each, IPA & right-joining flags
@@ -2217,13 +2537,10 @@
     }
 
     function normalizePdfColor(hex) {
-        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
         const c = (hex || '#000000').toLowerCase();
-        if (dark && (c === '#000000' || c === '#000' || c === 'black')) return '#e8f5f3';
-        if (dark && (c === '#bf0000' || c === '#ff0000' || c === '#c00000')) return '#f87171';
-        if (dark && (c === '#4573c4' || c === '#0070c0')) return '#60a5fa';
-        if (dark && (c === '#008000' || c === '#00b050')) return '#34d399';
-        return hex || (dark ? '#e8f5f3' : '#173533');
+        if (c === '#000000' || c === '#000' || c === 'black') return '#2C1E16';
+        if (c === '#ffbf00' || c === '#ffc000') return '#A46F10';
+        return hex || '#2C1E16';
     }
 
     function formatUyghurHTML(text, forceSyllables = null, customSegments = null) {
@@ -2530,7 +2847,7 @@
             container.innerHTML = `
                 <div class="letter-drill-box">
                     <div style="font-size:2.4rem;">🎉</div>
-                    <strong class="uy-text" style="font-size:1.3rem; color:var(--accent-primary);">ناھايىتى ياخشى!</strong>
+                    <strong class="uy-text" style="font-size:1.3rem; color:var(--accent-primary);">ئاپىرىن! ناھايىتى ياخشى!</strong>
                     <div style="font-size:0.9rem; color:var(--text-secondary); direction:ltr;">
                         You practiced all ${total} words for <strong>${currentLetter.uey} (${currentLetter.uly})</strong>!
                     </div>
@@ -2540,6 +2857,12 @@
                     </div>
                 </div>
             `;
+            openCelebration(
+                `Letter ${currentLetter.uey} (${currentLetter.uly}) Complete!`,
+                `You mastered all ${total} practice words for "${currentLetter.uly}".`,
+                () => { closeCelebration(); stepLetter(1); },
+                'Next Letter →'
+            );
             return;
         }
 
@@ -2790,7 +3113,8 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 7;
-        ctx.strokeStyle = '#007A5E';
+        const stroke = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim() || '#B8333A';
+        ctx.strokeStyle = stroke;
     }
 
     function clearCanvas() {
@@ -3266,7 +3590,16 @@
                         const spoken = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uly.split('/')[0].trim() : c.words[0].uly;
                         speakUyghurPhrase(spoken);
                     }
-                    setTimeout(startQuiz, 1200);
+                    if (quizStreak > 0 && quizStreak % 5 === 0) {
+                        setTimeout(() => openCelebration(
+                            `${quizStreak} in a Row!`,
+                            `Amazing focus — your score is now ${quizScore} points!`,
+                            () => { closeCelebration(); startQuiz(); },
+                            'Next Question →'
+                        ), 650);
+                    } else {
+                        setTimeout(startQuiz, 1200);
+                    }
                 } else {
                     btn.classList.add('wrong');
                     quizStreak = 0;
@@ -3284,12 +3617,99 @@
         });
     }
 
+    // Culture Corner 12-Item Heritage Deck (matching assets/culture/cultural-poster.jpg)
+    const CULTURE_ITEMS = [
+        { emoji: "🧢", uy: "دوپپا", uly: "doppa", en: "Traditional Hat" },
+        { emoji: "🪕", uy: "راۋاپ", uly: "rawap", en: "Rawap Lute" },
+        { emoji: "🫓", uy: "نان", uly: "nan", en: "Naan Bread" },
+        { emoji: "🍎", uy: "ئانار", uly: "anar", en: "Pomegranate" },
+        { emoji: "🎸", uy: "دۇتار", uly: "dutar", en: "Two-String Dutar" },
+        { emoji: "🧣", uy: "ئەتلىس", uly: "ätlis", en: "Atlas Silk" },
+        { emoji: "🫖", uy: "چايدان", uly: "chaydan", en: "Teapot" },
+        { emoji: "🌰", uy: "بادام", uly: "badam", en: "Almond Motif" },
+        { emoji: "🧥", uy: "چاپان", uly: "chapan", en: "Traditional Robe" },
+        { emoji: "🥁", uy: "داپ", uly: "dap", en: "Frame Drum" },
+        { emoji: "🍚", uy: "پولۇ", uly: "polu", en: "Uyghur Pilaf" },
+        { emoji: "🥟", uy: "سامسا", uly: "samsa", en: "Baked Samsa" }
+    ];
+
+    function renderCultureDeck() {
+        const grid = document.getElementById('culture-deck-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CULTURE_ITEMS.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'kid-card';
+            const slug = audioName(item.uly);
+            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly);
+            card.innerHTML = `
+                <div class="kid-emoji">${item.emoji}</div>
+                <div class="kid-uy uy-text">${formatUyghurHTML(item.uy)}</div>
+                <div class="kid-uly">${item.uly}</div>
+                <div class="kid-en">${item.en}</div>
+            `;
+            grid.appendChild(card);
+        });
+        scheduleHydrateSyllables();
+    }
+
+    // Theme Toggle (Warm Heritage vs Clean Focus) & Hero Art Toggle
+    let currentTheme = localStorage.getItem('uyghurTheme') || 'heritage';
+    let heroStorybook = false;
+    let pendingCelebrationNext = null;
+
+    function applyTheme(theme) {
+        currentTheme = theme;
+        if (theme === 'focus') {
+            document.documentElement.setAttribute('data-theme', 'focus');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+        }
+        const btn = document.getElementById('theme-toggle-btn');
+        if (btn) btn.textContent = theme === 'focus' ? '✨ Clean Focus' : '🎨 Heritage';
+        localStorage.setItem('uyghurTheme', theme);
+        resizeCanvas();
+        scheduleHydrateSyllables();
+    }
+
+    function toggleTheme() {
+        applyTheme(currentTheme === 'focus' ? 'heritage' : 'focus');
+    }
+
+    function toggleHeroArt() {
+        heroStorybook = !heroStorybook;
+        const img = document.getElementById('heritage-hero-img');
+        const btn = document.getElementById('hero-art-btn');
+        if (img) img.src = heroStorybook ? 'assets/culture/illustration-study.jpg' : 'assets/culture/hero-courtyard.jpg';
+        if (btn) btn.textContent = heroStorybook ? '📷 Photo View' : '📖 Storybook View';
+    }
+
+    function openCelebration(title, msg, onNext, nextLabel = 'Next →') {
+        document.getElementById('celebration-title').textContent = title;
+        document.getElementById('celebration-msg').textContent = msg;
+        const nextBtn = document.getElementById('celebration-next-btn');
+        nextBtn.textContent = nextLabel;
+        pendingCelebrationNext = onNext || closeCelebration;
+        document.getElementById('celebration-modal').classList.add('open');
+    }
+
+    function closeCelebration() {
+        document.getElementById('celebration-modal').classList.remove('open');
+    }
+
+    function celebrationNextAction() {
+        if (typeof pendingCelebrationNext === 'function') pendingCelebrationNext();
+        else closeCelebration();
+    }
+
     // Initialize App on Load
     window.onload = function () {
+        applyTheme(currentTheme);
         renderAlphabet();
         selectLetter(ALPHABET[0], false);
         renderKidsTheme('family');
         renderPronouns();
+        renderCultureDeck();
         convertScripts();
         startQuiz();
         if (document.fonts && document.fonts.ready) {
