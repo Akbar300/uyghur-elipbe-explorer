@@ -34,7 +34,7 @@
         </svg>
     </div>
 
-    <!-- Unified Compact Top App Bar -->
+    <!-- Unified Single-Row Top App Bar -->
     <header class="app-topbar">
         <div class="topbar-main">
             <div class="brand-block">
@@ -45,7 +45,36 @@
                 </h1>
             </div>
 
+            <div class="nav-tabs-desktop-wrap">
+                <nav class="nav-tabs" aria-label="Main sections">
+                    <button class="nav-tab active" data-section="alphabet" onclick="switchSection('alphabet', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">ئېلىپبە</bdi> Alphabet
+                    </button>
+                    <button class="nav-tab" data-section="reading" onclick="switchSection('reading', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">ئوقۇش</bdi> Reading
+                    </button>
+                    <button class="nav-tab" data-section="kids" onclick="switchSection('kids', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">كۈندىلىك</bdi> Everyday
+                    </button>
+                    <button class="nav-tab" data-section="pronouns" onclick="switchSection('pronouns', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">ئالماش</bdi> Pronouns
+                    </button>
+                    <button class="nav-tab" data-section="converter" onclick="switchSection('converter', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">يېزىق</bdi> Converter
+                    </button>
+                    <button class="nav-tab" data-section="quiz" onclick="switchSection('quiz', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
+                    </button>
+                    <button class="nav-tab" data-section="culture" onclick="switchSection('culture', this)">
+                        <bdi class="uy-text" dir="rtl" lang="ug">مەدەنىيەت</bdi> Culture
+                    </button>
+                </nav>
+            </div>
+
             <div class="topbar-actions">
+                <button class="theme-toggle-btn heritage-only" onclick="openLightbox(0)" title="View full-screen cultural photo gallery">
+                    🖼️ Gallery
+                </button>
                 <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">
                     🎨 Heritage
                 </button>
@@ -53,32 +82,6 @@
                     ⚙️ Settings
                 </button>
             </div>
-        </div>
-
-        <div class="nav-tabs-desktop-wrap">
-            <nav class="nav-tabs" aria-label="Main sections">
-                <button class="nav-tab active" data-section="alphabet" onclick="switchSection('alphabet', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">ئېلىپبە</bdi> Alphabet
-                </button>
-                <button class="nav-tab" data-section="reading" onclick="switchSection('reading', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">ئوقۇش</bdi> Reading
-                </button>
-                <button class="nav-tab" data-section="kids" onclick="switchSection('kids', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">كۈندىلىك</bdi> Everyday
-                </button>
-                <button class="nav-tab" data-section="pronouns" onclick="switchSection('pronouns', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">ئالماش</bdi> Pronouns
-                </button>
-                <button class="nav-tab" data-section="converter" onclick="switchSection('converter', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">يېزىق</bdi> Converter
-                </button>
-                <button class="nav-tab" data-section="quiz" onclick="switchSection('quiz', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
-                </button>
-                <button class="nav-tab" data-section="culture" onclick="switchSection('culture', this)">
-                    <bdi class="uy-text" dir="rtl" lang="ug">مەدەنىيەت</bdi> Culture
-                </button>
-            </nav>
         </div>
 
         <div class="controls-bar" id="settings-drawer">
@@ -125,22 +128,6 @@
 
     <!-- SECTION 1: ALPHABET & WORD PRACTICE WORKSPACE -->
     <section id="section-alphabet" class="view-section active">
-        <!-- Warm Heritage Hero Strip (Hidden in Clean Focus Mode) -->
-        <div class="heritage-hero heritage-only" id="heritage-hero">
-            <button class="heritage-hero-media" type="button" onclick="openLightbox(heroViewIdx)" title="View full photo">
-                <img id="heritage-hero-img" src="assets/culture/hero-family-supa.webp" alt="Uyghur family reading together on a traditional courtyard supa">
-                <span class="hero-zoom-hint">🔍 Full photo</span>
-            </button>
-            <div class="heritage-hero-content">
-                <h2 class="heritage-hero-title uy-text">ئۇيغۇر ئېلىپبەسىگە خۇش كەپسىز!</h2>
-                <div class="heritage-hero-sub">Welcome to Uyghur Elipbe — Alphabet, Syllables, Audio &amp; Writing Practice</div>
-                <div class="hero-actions">
-                    <button class="hero-mode-btn" id="hero-art-btn" onclick="toggleHeroArt()">🏡 Courtyard View</button>
-                    <button class="hero-mode-btn" onclick="openLightbox(0)">🖼️ Gallery</button>
-                </div>
-            </div>
-        </div>
-
         <div class="alphabet-workspace" id="alphabet-workspace">
             <!-- Full 32-Letter Grid (starts full-width; docks to sidebar when a letter is clicked) -->
             <aside class="alphabet-sidebar">

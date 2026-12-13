@@ -678,8 +678,30 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 8px 14px;
             width: 100%;
+        }
+
+        .nav-tabs-desktop-wrap {
+            order: 3;
+            flex-basis: 100%;
+            display: flex;
+            justify-content: center;
+            min-width: 0;
+        }
+
+        @media (min-width: 1180px) {
+            .topbar-main {
+                flex-wrap: nowrap;
+                gap: 16px;
+            }
+            .nav-tabs-desktop-wrap {
+                order: 0;
+                flex-basis: auto;
+                flex: 1;
+                justify-content: center;
+            }
         }
 
         .topbar-actions {
