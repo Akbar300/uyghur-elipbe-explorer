@@ -378,7 +378,10 @@
         const drawer = document.getElementById('settings-drawer');
         const btn = document.getElementById('settings-toggle-btn');
         const isOpen = drawer.classList.toggle('open');
-        if (btn) btn.textContent = isOpen ? '✕ Settings' : '⚙️ Settings';
+        if (btn) {
+            btn.textContent = isOpen ? '✕' : '⚙️';
+            btn.classList.toggle('active', isOpen);
+        }
     }
 
     function stepLetter(delta) {

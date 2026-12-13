@@ -72,15 +72,8 @@
             </div>
 
             <div class="topbar-actions">
-                <button class="theme-toggle-btn heritage-only" onclick="openLightbox(0)" title="View full-screen cultural photo gallery">
-                    🖼️ Gallery
-                </button>
-                <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">
-                    🎨 Heritage
-                </button>
-                <button class="theme-toggle-btn" id="settings-toggle-btn" onclick="toggleSettingsDrawer()" title="Font, ULY, Syllables &amp; Audio Speed">
-                    ⚙️ Settings
-                </button>
+                <button class="topbar-icon-btn heritage-only" onclick="openLightbox(0)" title="Photo Gallery" aria-label="Photo Gallery">🖼️</button>
+                <button class="topbar-icon-btn" id="settings-toggle-btn" onclick="toggleSettingsDrawer()" title="Settings &amp; Theme" aria-label="Settings &amp; Theme">⚙️</button>
             </div>
         </div>
 
@@ -120,6 +113,11 @@
                 <label>
                     <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> 0.75x Slow
                 </label>
+            </div>
+
+            <div class="control-group">
+                <label><strong>Theme:</strong></label>
+                <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">🎨 Heritage</button>
             </div>
 
             <button class="btn-secondary" style="padding:4px 10px; font-size:0.76rem;" onclick="resetProgress()" title="Clear saved star progress">↻ Reset Stars</button>
