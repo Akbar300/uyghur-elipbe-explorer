@@ -1,0 +1,17 @@
+{
+  "name": "Uyghur Elipbe Explorer — ئۇيغۇر ئېلىپبەسى",
+  "short_name": "Uyghur Elipbe",
+  "description": "Learn the 32-letter Uyghur Arabic script (UEY) with Latin (ULY), syllable coloring, tracing, and studio audio.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FDF8F0",
+  "theme_color": "#B8333A",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

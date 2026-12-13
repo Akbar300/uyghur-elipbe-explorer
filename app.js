@@ -1,0 +1,1810 @@
+    let currentLetter = null;
+    let isSlow = false;
+    let showSyllables = true;
+    let currentFilter = 'all';
+    let currentKidsTheme = 'family';
+    let wordPracticeMode = 'words';
+    let currentTraceForm = 'iso';
+    let drillQueue = [];
+    let drillDone = 0;
+    let drillLocked = false;
+    let quizMode = 'letter';
+    let quizScore = 0;
+    let quizStreak = 0;
+    let quizLocked = false;
+    let spacedReviewQueue = [];
+
+    // Safari/iOS-safe Uyghur syllable splitter & Canvas-clipped renderer
+    // Keeps every Uyghur word intact (no <span> splits, no ZWJ) so cursive joining & لا ligatures never break.
+    const UY_VOWELS = new Set(['ا', 'ە', 'و', 'ۇ', 'ۆ', 'ۈ', 'ې', 'ى']);
+
+    function splitUyghurWord(word) {
+        const chars = Array.from(word);
+        const vowelIdx = [];
+        for (let i = 0; i < chars.length; i++) {
+            if (UY_VOWELS.has(chars[i])) vowelIdx.push(i);
+        }
+        if (vowelIdx.length <= 1) return [word];
+
+        const cuts = [0];
+        for (let v = 0; v < vowelIdx.length - 1; v++) {
+            const curV = vowelIdx[v];
+            const nextV = vowelIdx[v + 1];
+            const gap = nextV - curV - 1;
+            if (gap === 0) {
+                cuts.push(nextV);
+            } else if (gap === 1) {
+                cuts.push(curV + 1);
+            } else {
+                cuts.push(nextV - 1);
+            }
+        }
+        cuts.push(chars.length);
+
+        const syllables = [];
+        for (let i = 0; i < cuts.length - 1; i++) {
+            syllables.push(chars.slice(cuts[i], cuts[i + 1]).join(''));
+        }
+        return syllables;
+    }
+
+    function getSyllablePalette() {
+        const st = getComputedStyle(document.documentElement);
+        return [
+            st.getPropertyValue('--syl-a').trim() || '#007A5E',
+            st.getPropertyValue('--syl-b').trim() || '#d97706',
+            st.getPropertyValue('--syl-c').trim() || '#2563eb'
+        ];
+    }
+
+    function normalizePdfColor(hex) {
+        const c = (hex || '#000000').toLowerCase();
+        if (c === '#000000' || c === '#000' || c === 'black') return '#2C1E16';
+        if (c === '#ffbf00' || c === '#ffc000') return '#A46F10';
+        return hex || '#2C1E16';
+    }
+
+    function formatUyghurHTML(text, forceSyllables = null, customSegments = null) {
+        const useSyl = forceSyllables !== null ? forceSyllables : showSyllables;
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        if (!useSyl) return `<bdi dir="rtl" lang="ug">${esc(text)}</bdi>`;
+
+        // If custom PDF syllable segments are provided for a single word token
+        if (customSegments && customSegments.length > 1 && !/\s/.test(text.trim())) {
+            const payload = esc(JSON.stringify(customSegments.map(s => ({ t: s.text, c: s.color }))));
+            return `<span class="syl-canvas-host" dir="rtl" lang="ug" data-word="${esc(text)}" data-segs="${payload}">${esc(text)}</span>`;
+        }
+
+        // Process each Uyghur word token while keeping the whole word intact for Safari/iOS shaping
+        return String(text).replace(/[\u0620-\u06FF]+/g, word => {
+            const syls = splitUyghurWord(word);
+            if (syls.length <= 1) return `<bdi class="syl-0" dir="rtl" lang="ug">${esc(word)}</bdi>`;
+            const payload = esc(JSON.stringify(syls.map((s, idx) => ({ t: s, i: idx % 3 }))));
+            return `<span class="syl-canvas-host" dir="rtl" lang="ug" data-word="${esc(word)}" data-segs="${payload}">${esc(word)}</span>`;
+        });
+    }
+
+    let hydrateTimer = null;
+    function scheduleHydrateSyllables() {
+        if (hydrateTimer) cancelAnimationFrame(hydrateTimer);
+        hydrateTimer = requestAnimationFrame(() => hydrateSyllableCanvases(document));
+    }
+
+    function hydrateSyllableCanvases(root = document) {
+        const hosts = root.querySelectorAll('.syl-canvas-host');
+        if (!hosts.length) return;
+        const palette = getSyllablePalette();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        hosts.forEach(host => {
+            const word = host.dataset.word;
+            if (!word) return;
+            let segs;
+            try { segs = JSON.parse(host.dataset.segs || '[]'); } catch { return; }
+            if (segs.length <= 1) return;
+
+            const cs = getComputedStyle(host);
+            const fontSize = parseFloat(cs.fontSize) || 24;
+            const fontWeight = cs.fontWeight || '700';
+            const fontFamily = cs.fontFamily || "'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif";
+            const fontStr = `${fontWeight} ${fontSize}px ${fontFamily}`;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.font = fontStr;
+            ctx.direction = 'rtl';
+
+            const fullMetrics = ctx.measureText(word);
+            const padX = Math.ceil(fontSize * 0.14);
+            const w = Math.ceil(fullMetrics.width) + padX * 2;
+            const ascent = Math.ceil(fullMetrics.actualBoundingBoxAscent || fontSize * 0.85);
+            const descent = Math.ceil(fullMetrics.actualBoundingBoxDescent || fontSize * 0.45);
+            const h = Math.max(Math.ceil(fontSize * 1.48), ascent + descent + 8);
+            const baseline = Math.round((h + ascent - descent) / 2);
+
+            canvas.width = Math.max(1, Math.round(w * dpr));
+            canvas.height = Math.max(1, Math.round(h * dpr));
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', word);
+
+            ctx.scale(dpr, dpr);
+            ctx.font = fontStr;
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+
+            // Measure each segment's proportional width inside the full shaped word
+            const rawWidths = segs.map(s => Math.max(1, ctx.measureText(s.t).width));
+            const sumWidths = rawWidths.reduce((a, b) => a + b, 0) || 1;
+            const totalW = fullMetrics.width;
+
+            // In RTL, segment 0 sits at the RIGHT edge (w - padX) and moves leftward
+            let cursorRight = w - padX;
+            segs.forEach((seg, idx) => {
+                const segW = (rawWidths[idx] / sumWidths) * totalW;
+                const clipLeft = idx === segs.length - 1 ? 0 : cursorRight - segW;
+                const clipRight = idx === 0 ? w : cursorRight;
+                const color = seg.c ? normalizePdfColor(seg.c) : palette[seg.i % palette.length];
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(clipLeft, 0, Math.max(0, clipRight - clipLeft), h);
+                ctx.clip();
+                ctx.fillStyle = color;
+                ctx.fillText(word, w - padX, baseline);
+                ctx.restore();
+
+                cursorRight -= segW;
+            });
+
+            host.innerHTML = '';
+            host.appendChild(canvas);
+        });
+    }
+
+    // Navigation between major views
+    function toggleMobileMore() {
+        const sheet = document.getElementById('mobile-more-sheet');
+        const btn = document.getElementById('bottom-more-btn');
+        if (!sheet) return;
+        const open = sheet.classList.toggle('open');
+        if (btn) btn.classList.toggle('active', open);
+    }
+
+    function switchSection(sectionId, btn) {
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.nav-tab, .bottom-tab').forEach(tab => tab.classList.remove('active'));
+        const sheet = document.getElementById('mobile-more-sheet');
+        if (sheet) sheet.classList.remove('open');
+        document.getElementById(`section-${sectionId}`).classList.add('active');
+        if (btn) btn.classList.add('active');
+        document.querySelectorAll(`.nav-tab[data-section="${sectionId}"], .bottom-tab[data-section="${sectionId}"]`).forEach(t => t.classList.add('active'));
+        if (['pronouns', 'converter', 'culture'].includes(sectionId)) {
+            const moreBtn = document.getElementById('bottom-more-btn');
+            if (moreBtn) moreBtn.classList.add('active');
+        }
+        if (sectionId === 'alphabet') resizeCanvas();
+        if (sectionId === 'reading' && !readingLoaded) initReadingPractice();
+        scheduleHydrateSyllables();
+    }
+
+    function goToSection(sectionId) {
+        switchSection(sectionId, null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function quickContinue() {
+        const lastId = parseInt(localStorage.getItem('uyghurLastLetter') || '', 10);
+        let target = ALPHABET.find(l => l.id === lastId);
+        if (!target) target = ALPHABET.find(l => !masteredLetters.has(l.id)) || ALPHABET[0];
+        selectLetter(target, true);
+    }
+
+    function quickBlend() {
+        goToSection('reading');
+        setReadingSubMode('blend', document.getElementById('tab-reading-blend'));
+    }
+
+    function getPhraseOfDay() {
+        const list = (typeof KIDS_THEMES !== 'undefined' && KIDS_THEMES.sentences) ? KIDS_THEMES.sentences : [];
+        if (!list.length) return null;
+        const day = Math.floor(Date.now() / 86400000);
+        return list[day % list.length];
+    }
+
+    function playPhraseOfDay() {
+        const p = getPhraseOfDay();
+        if (p) playUyghurText(p.uy);
+    }
+
+    function updateQuickStrip() {
+        const lastId = parseInt(localStorage.getItem('uyghurLastLetter') || '', 10);
+        const last = ALPHABET.find(l => l.id === lastId);
+        const label = document.getElementById('quick-continue-label');
+        if (label) label.textContent = last ? `Letter ${last.uey} (${last.uly})` : 'Start with ئا (a)';
+        const p = getPhraseOfDay();
+        const pl = document.getElementById('quick-phrase-label');
+        if (pl && p) pl.textContent = p.uy;
+    }
+
+    // Font Switcher
+    function changeUyghurFont(styleKey) {
+        const root = document.documentElement;
+        const map = {
+            'tuz-tom': ["'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif", "700"],
+            'qara':    ["'UKIJ Qara', 'Noto Sans Arabic', sans-serif", "700"],
+            'kufi':    ["'UKIJ Kufi', 'Noto Sans Arabic', sans-serif", "600"],
+            'nasq':    ["'UKIJ Nasq', 'Noto Sans Arabic', serif", "400"],
+            'basma':   ["'UKIJ Basma', 'Noto Sans Arabic', sans-serif", "400"]
+        };
+        const chosen = map[styleKey] || map['tuz-tom'];
+        root.style.setProperty('--uyghur-font', chosen[0]);
+        root.style.setProperty('--uyghur-weight', chosen[1]);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => scheduleHydrateSyllables());
+        } else {
+            setTimeout(scheduleHydrateSyllables, 120);
+        }
+    }
+
+    // 32-Letter Star Map & Local Progress Tracking
+    let masteredLetters = new Set(JSON.parse(localStorage.getItem('uyghurMasteredLetters') || '[]'));
+
+    function markLetterMastered(letterId) {
+        masteredLetters.add(letterId);
+        localStorage.setItem('uyghurMasteredLetters', JSON.stringify([...masteredLetters]));
+        updateMasteryUI();
+        renderAlphabet(currentFilter);
+    }
+
+    function updateMasteryUI() {
+        const count = masteredLetters.size;
+        const countEl = document.getElementById('mastery-count');
+        const fillEl = document.getElementById('mastery-fill');
+        if (countEl) countEl.textContent = count;
+        if (fillEl) fillEl.style.width = `${Math.round((count / 32) * 100)}%`;
+    }
+
+    function resetProgress() {
+        masteredLetters.clear();
+        localStorage.removeItem('uyghurMasteredLetters');
+        updateMasteryUI();
+        renderAlphabet(currentFilter);
+    }
+
+    // Render Alphabet Grid
+    function renderAlphabet(filter = 'all') {
+        currentFilter = filter;
+        const grid = document.getElementById('alphabet-grid');
+        grid.innerHTML = '';
+        const showUly = document.getElementById('uly-toggle').checked;
+
+        ALPHABET.forEach(item => {
+            if (filter !== 'all' && item.type !== filter) return;
+            const isMastered = masteredLetters.has(item.id);
+            const tile = document.createElement('div');
+            tile.className = `letter-tile ${item.type === 'vowel' ? 'is-vowel' : ''} ${showUly ? '' : 'hide-uly'} ${currentLetter && currentLetter.id === item.id ? 'selected' : ''} ${isMastered ? 'mastered' : ''}`;
+            tile.onclick = () => selectLetter(item, true);
+
+            tile.innerHTML = `
+                <span class="badge-type" title="${item.type}"></span>
+                ${item.rightJoinOnly ? '<span class="right-join-dot" title="Right-joining only">⇢</span>' : ''}
+                ${isMastered ? '<span class="star-badge" title="Mastered!">⭐</span>' : ''}
+                <span class="main-char uy-text">${item.uey}</span>
+                <span class="uly-hint">${item.uly}</span>
+            `;
+            grid.appendChild(tile);
+        });
+        updateMasteryUI();
+    }
+
+    function filterAlphabet(type, btn) {
+        document.querySelectorAll('#section-alphabet .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderAlphabet(type);
+    }
+
+    // Select a Letter & Populate Detail View
+    function selectLetter(item, userTriggered = false) {
+        currentLetter = item;
+        currentTraceForm = 'iso';
+        renderAlphabet(currentFilter);
+
+        const detailView = document.getElementById('detail-view');
+        const workspace = document.getElementById('alphabet-workspace');
+        const alphaSec = document.getElementById('section-alphabet');
+        detailView.classList.add('active');
+        if (workspace) workspace.classList.add('detail-open');
+        if (alphaSec) alphaSec.classList.add('detail-open');
+
+        document.getElementById('detail-char').textContent = item.uey;
+        document.getElementById('detail-name').textContent = `ULY: "${item.uly}"`;
+        document.getElementById('detail-ipa').innerHTML = `IPA: ${item.ipa}  •  <bdi class="uy-text" dir="rtl" lang="ug">${item.type === 'vowel' ? 'سوزۇق تاۋۇش' : 'ئۈزۈك تاۋۇش'}</bdi> (${item.type === 'vowel' ? 'Vowel' : 'Consonant'})${item.uey === 'ڭ' ? '  •  No word starts with this letter' : ''}`;
+
+        const joinFlag = document.getElementById('detail-join-flag');
+        joinFlag.innerHTML = item.rightJoinOnly
+            ? '⇢ <bdi class="uy-text" dir="rtl" lang="ug">ئوڭدىنلا ئۇلىنىدۇ</bdi> (Right-Joining Only)'
+            : '↔ <bdi class="uy-text" dir="rtl" lang="ug">تۆت شەكىللىك</bdi> (4-Way Connecting)';
+        joinFlag.classList.toggle('four-way', !item.rightJoinOnly);
+
+        document.getElementById('form-iso').textContent = item.iso;
+        document.getElementById('form-init').textContent = item.init;
+        document.getElementById('form-med').textContent = item.med;
+        document.getElementById('form-fin').textContent = item.fin;
+
+        // Reset active form highlight to Isolated
+        document.querySelectorAll('.forms-grid .form-box').forEach((box, i) => {
+            box.classList.toggle('active-trace', i === 0);
+        });
+
+        renderLetterWords();
+        if (wordPracticeMode === 'drill') {
+            startLetterDrill();
+        }
+
+        // Update tracing guide & reset canvas
+        document.getElementById('canvas-guide').textContent = item.uey;
+
+        if (userTriggered) {
+            localStorage.setItem('uyghurLastLetter', String(item.id));
+            updateQuickStrip();
+            playLetterSound();
+            if (window.innerWidth < 860) {
+                detailView.classList.add('mobile-modal-open');
+                document.getElementById('mobile-modal-backdrop').classList.add('open');
+                detailView.scrollTop = 0;
+            }
+        }
+
+        resizeCanvas();
+        clearCanvas();
+    }
+
+    function closeMobileLetterModal() {
+        const detailView = document.getElementById('detail-view');
+        const workspace = document.getElementById('alphabet-workspace');
+        const alphaSec = document.getElementById('section-alphabet');
+        detailView.classList.remove('mobile-modal-open', 'active');
+        document.getElementById('mobile-modal-backdrop').classList.remove('open');
+        if (workspace) workspace.classList.remove('detail-open');
+        if (alphaSec) alphaSec.classList.remove('detail-open');
+        currentLetter = null;
+        renderAlphabet(currentFilter);
+    }
+
+    function toggleSettingsDrawer() {
+        const drawer = document.getElementById('settings-drawer');
+        const btn = document.getElementById('settings-toggle-btn');
+        const isOpen = drawer.classList.toggle('open');
+        if (btn) btn.textContent = isOpen ? '✕ Settings' : '⚙️ Settings';
+    }
+
+    function stepLetter(delta) {
+        if (!currentLetter) return;
+        const list = currentFilter === 'all' ? ALPHABET : ALPHABET.filter(l => l.type === currentFilter);
+        const idx = list.findIndex(l => l.id === currentLetter.id);
+        const nextIdx = (idx + delta + list.length) % list.length;
+        selectLetter(list[nextIdx], true);
+    }
+
+    function setTraceForm(formKey, boxEl) {
+        currentTraceForm = formKey;
+        document.querySelectorAll('.forms-grid .form-box').forEach(b => b.classList.remove('active-trace'));
+        if (boxEl) boxEl.classList.add('active-trace');
+        const raw = currentLetter[formKey] || currentLetter.uey;
+        // Show the first form cleanly on the tracing canvas guide
+        const guideText = raw.split('/')[0].trim();
+        document.getElementById('canvas-guide').textContent = guideText;
+        clearCanvas();
+    }
+
+    function renderLetterWords() {
+        if (!currentLetter) return;
+        const examplesContainer = document.getElementById('detail-examples');
+        examplesContainer.innerHTML = '';
+        currentLetter.words.forEach(w => {
+            const card = document.createElement('div');
+            card.className = 'example-card';
+            const slug = audioName(w.uly);
+            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, w.uly);
+            card.innerHTML = `
+                <div class="example-word-main">
+                    <span class="example-word-uy uy-text">${w.emoji || ''} ${formatUyghurHTML(w.uy)}</span>
+                    ${w.pos ? `<span class="word-pos-tag">${w.pos}</span>` : ''}
+                </div>
+                <div class="example-word-info">
+                    <strong>${w.uly}</strong>
+                    <span>${w.en}</span>
+                </div>
+                <button class="btn-secondary" style="padding:6px 10px;" onclick="event.stopPropagation(); playHybridAudio('./audio/examples/${slug}.mp3', '${w.uly.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+            `;
+            examplesContainer.appendChild(card);
+        });
+        renderLetterSentences();
+    }
+
+    function renderLetterSentences() {
+        const container = document.getElementById('detail-sentences');
+        if (!container) return;
+        container.innerHTML = '';
+        const list = LETTER_SENTENCES[currentLetter.id] || [];
+        list.forEach(s => {
+            const card = document.createElement('div');
+            card.className = 'sentence-card';
+            card.onclick = () => speakUyghurPhrase(s.uly);
+            card.innerHTML = `
+                <div style="flex:1;">
+                    <span class="sentence-uy uy-text">${formatUyghurHTML(s.uy)}</span>
+                    <div class="sentence-meta"><strong>${s.uly}</strong> — ${s.en}</div>
+                </div>
+                <button class="btn-secondary" style="padding:6px 10px;" onclick="event.stopPropagation(); speakUyghurPhrase('${s.uly.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+            `;
+            container.appendChild(card);
+        });
+        scheduleHydrateSyllables();
+    }
+
+    function setWordPracticeMode(mode, btn) {
+        wordPracticeMode = mode;
+        document.querySelectorAll('#word-practice-panel .panel-tab').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        const listEl = document.getElementById('detail-examples');
+        const drillEl = document.getElementById('letter-drill-container');
+        if (mode === 'drill') {
+            listEl.style.display = 'none';
+            drillEl.style.display = 'block';
+            startLetterDrill();
+        } else {
+            drillEl.style.display = 'none';
+            listEl.style.display = 'grid';
+        }
+    }
+
+    function toggleWordHints(show) {
+        document.getElementById('word-practice-panel').classList.toggle('hide-word-hints', !show);
+        const sentPanel = document.getElementById('letter-sentences-panel');
+        if (sentPanel) sentPanel.classList.toggle('hide-word-hints', !show);
+    }
+
+    function startLetterDrill() {
+        drillQueue = [...currentLetter.words].sort(() => Math.random() - 0.5);
+        drillDone = 0;
+        renderLetterDrillQuestion();
+    }
+
+    function renderLetterDrillQuestion() {
+        const container = document.getElementById('letter-drill-container');
+        drillLocked = false;
+        const total = currentLetter.words.length;
+
+        if (drillQueue.length === 0) {
+            markLetterMastered(currentLetter.id);
+            container.innerHTML = `
+                <div class="letter-drill-box">
+                    <div style="font-size:2.4rem;">🎉</div>
+                    <strong class="uy-text" style="font-size:1.3rem; color:var(--accent-primary);">ئاپىرىن! ناھايىتى ياخشى!</strong>
+                    <div style="font-size:0.9rem; color:var(--text-secondary); direction:ltr;">
+                        You practiced all ${total} words for <strong>${currentLetter.uey} (${currentLetter.uly})</strong>!
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                        <button class="btn-secondary" onclick="startLetterDrill()">↻ Practice Again</button>
+                        <button class="btn-primary" onclick="stepLetter(1)">Next Letter →</button>
+                    </div>
+                </div>
+            `;
+            openCelebration(
+                `Letter ${currentLetter.uey} (${currentLetter.uly}) Complete!`,
+                `You mastered all ${total} practice words for "${currentLetter.uly}".`,
+                () => { closeCelebration(); stepLetter(1); },
+                'Next Letter →'
+            );
+            return;
+        }
+
+        const target = drillQueue[0];
+        const choices = [...currentLetter.words].sort(() => Math.random() - 0.5);
+        const slug = audioName(target.uly);
+
+        container.innerHTML = `
+            <div class="letter-drill-box">
+                <div class="drill-progress">Word ${drillDone + 1} of ${total} • Tap the matching Uyghur word</div>
+                <div class="drill-prompt">
+                    <span class="drill-emoji">${target.emoji || '🔊'}</span>
+                    <div style="text-align:left;">
+                        <strong style="font-size:1.05rem; display:block;">${target.en}</strong>
+                        <span style="font-size:0.82rem; color:var(--text-secondary);">(${target.pos || 'word'})</span>
+                    </div>
+                    <button class="btn-primary" style="padding:7px 13px;" onclick="playHybridAudio('./audio/examples/${slug}.mp3', '${target.uly.replace(/'/g, "\\'")}')">🔊 Listen</button>
+                </div>
+                <div class="drill-choices" id="drill-choices"></div>
+                <div id="drill-feedback" style="font-size:0.88rem; font-weight:700; min-height:20px;"></div>
+            </div>
+        `;
+
+        const choicesEl = document.getElementById('drill-choices');
+        choices.forEach(w => {
+            const btn = document.createElement('button');
+            btn.className = 'drill-choice-btn uy-text';
+            btn.innerHTML = formatUyghurHTML(w.uy);
+            btn.onclick = () => {
+                if (drillLocked) return;
+                const fb = document.getElementById('drill-feedback');
+                if (w === target) {
+                    drillLocked = true;
+                    btn.classList.add('correct');
+                    fb.textContent = `توغرا! ${w.uly} — ${w.en}`;
+                    playHybridAudio(`./audio/examples/${audioName(w.uly)}.mp3`, w.uly);
+                    drillQueue.shift();
+                    drillDone += 1;
+                    setTimeout(renderLetterDrillQuestion, 1000);
+                } else {
+                    btn.classList.add('wrong');
+                    fb.textContent = "قايتا سىناپ بېقىڭ (Try again!)";
+                }
+            };
+            choicesEl.appendChild(btn);
+        });
+
+        // Auto-play the target word prompt
+        scheduleHydrateSyllables();
+        playHybridAudio(`./audio/examples/${slug}.mp3`, target.uly);
+    }
+
+    function toggleULY(show) {
+        document.querySelectorAll('.letter-tile').forEach(tile => {
+            tile.classList.toggle('hide-uly', !show);
+        });
+    }
+
+    function toggleSyllables(enabled) {
+        showSyllables = enabled;
+        renderLetterWords();
+        if (wordPracticeMode === 'drill') renderLetterDrillQuestion();
+        renderKidsTheme(currentKidsTheme);
+        if (readingLoaded) renderReadingPage();
+        convertScripts();
+        scheduleHydrateSyllables();
+    }
+
+    function toggleSpeed(slow) {
+        isSlow = slow;
+    }
+
+    // MP3 file name for a ULY string; keeps a/ä, e/ë, o/ö and u/ü distinct
+    function audioName(uly) {
+        const map = { 'ä': 'ae', 'ë': 'ee', 'ö': 'oe', 'ü': 'ue' };
+        return uly.toLowerCase().replace(/[äëöü]/g, c => map[c]).replace(/[^a-z]/g, '');
+    }
+
+    // Hybrid Audio Pipeline: Clear Native (native letters + 244 native words + Anadil sentences)
+    // and Anadil Warm (audio/soft/examples/ Anadil words + Anadil sentences, native fallback for letters & bala)
+    // One shared player, so rapid taps never overlap
+    const player = new Audio();
+    let playRequest = 0;
+    let currentVoice = localStorage.getItem('uyghurVoice') || 'native';
+
+    function resolveVoicePath(mp3Path) {
+        if (currentVoice === 'soft' && mp3Path.startsWith('./audio/examples/')) {
+            return mp3Path.replace('./audio/', './audio/soft/');
+        }
+        return mp3Path;
+    }
+
+    function changeVoice(voiceMode) {
+        currentVoice = voiceMode === 'soft' ? 'soft' : 'native';
+        localStorage.setItem('uyghurVoice', currentVoice);
+        const sel = document.getElementById('voice-select');
+        if (sel) sel.value = currentVoice;
+    }
+
+    function playHybridAudio(mp3Path, fallbackUly) {
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+        player.playbackRate = isSlow ? 0.75 : 1.0;
+
+        const tryNativeThenFallback = () => {
+            if (request !== playRequest) return;
+            player.src = mp3Path;
+            player.playbackRate = isSlow ? 0.75 : 1.0;
+            player.play().catch(() => {
+                if (request === playRequest) speakUyghurPhrase(fallbackUly);
+            });
+        };
+
+        const preferredPath = resolveVoicePath(mp3Path);
+        if (preferredPath !== mp3Path) {
+            player.src = preferredPath;
+            player.play().catch(() => {
+                if (request === playRequest) tryNativeThenFallback();
+            });
+            return;
+        }
+        tryNativeThenFallback();
+    }
+
+    function playLetterSound() {
+        if (!currentLetter) return;
+        playHybridAudio(`./audio/letters/${audioName(currentLetter.uly)}.mp3`, currentLetter.words[0].uly);
+    }
+
+    function speakUyghurPhrase(ulyText) {
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+        player.src = `./audio/phrases/${audioName(ulyText)}.mp3`;
+        player.playbackRate = isSlow ? 0.75 : 1.0;
+        player.play().catch(() => {
+            if (request === playRequest) browserSpeak(ulyText);
+        });
+    }
+
+    function browserSpeak(ulyText) {
+        if (!('speechSynthesis' in window)) return;
+        player.pause();
+        window.speechSynthesis.cancel();
+
+        // Map ULY phonetics to closest Turkic phonetic pronunciation for clear speech synthesis
+        const phonetic = ulyText
+            .replace(/ä/g, 'e')
+            .replace(/ë/g, 'e')
+            .replace(/gh/g, 'ğ')
+            .replace(/sh/g, 'ş')
+            .replace(/ch/g, 'ç')
+            .replace(/zh/g, 'j')
+            .replace(/q/g, 'k')
+            .replace(/x/g, 'h');
+
+        const utterance = new SpeechSynthesisUtterance(phonetic);
+        const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const trVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('tr'));
+        if (trVoice) {
+            utterance.voice = trVoice;
+            utterance.lang = trVoice.lang;
+        } else {
+            utterance.lang = 'tr-TR';
+        }
+        utterance.rate = isSlow ? 0.65 : 0.92;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    // Typed text: checks pre-recorded phrase MP3 first (instant, preserves user gesture),
+    // then local serve.py /tts if running on localhost, then browser speech fallback.
+    async function speakCustomText() {
+        convertScripts();
+        const text = document.getElementById('uey-input').value.trim();
+        const ulyText = document.getElementById('uly-output').textContent.trim();
+        if (!text) return;
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+
+        // 1. Try matching pre-recorded phrase or single-word MP3 immediately (keeps user gesture active)
+        const slug = audioName(ulyText);
+        if (slug) {
+            try {
+                player.src = `./audio/phrases/${slug}.mp3`;
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                await player.play();
+                return;
+            } catch {}
+            if (request !== playRequest) return;
+            try {
+                player.src = `./audio/examples/${slug}.mp3`;
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                await player.play();
+                return;
+            } catch {}
+            if (request !== playRequest) return;
+        }
+
+        // 2. If running locally with serve.py, try local /tts endpoint
+        const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (isLocal) {
+            try {
+                const res = await fetch('tts?text=' + encodeURIComponent(text));
+                const ct = res.headers.get('content-type') || '';
+                if (!res.ok || !ct.startsWith('audio/')) throw new Error('no local tts');
+                const blob = await res.blob();
+                if (request !== playRequest) return;
+                if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+                player.src = URL.createObjectURL(blob);
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                await player.play();
+                return;
+            } catch {}
+        }
+
+        // 3. Word-by-word MP3 stitching: if every typed word exists in audio/examples/, play them sequentially!
+        const wordSlugs = ulyText.split(/\s+/).map(w => audioName(w)).filter(Boolean);
+        if (wordSlugs.length >= 2 && wordSlugs.length <= 12) {
+            try {
+                const urls = wordSlugs.map(s => resolveVoicePath(`./audio/examples/${s}.mp3`));
+                const checks = await Promise.all(urls.map(async (u, i) => {
+                    let r = await fetch(u, { method: 'HEAD' });
+                    if (r.ok) return u;
+                    const fb = `./audio/examples/${wordSlugs[i]}.mp3`;
+                    if (fb !== u) {
+                        r = await fetch(fb, { method: 'HEAD' });
+                        if (r.ok) return fb;
+                    }
+                    return null;
+                }));
+                if (request !== playRequest) return;
+                if (checks.every(Boolean)) {
+                    for (const srcUrl of checks) {
+                        if (request !== playRequest) return;
+                        await new Promise((resolve) => {
+                            player.onended = resolve;
+                            player.onerror = resolve;
+                            player.src = srcUrl;
+                            player.playbackRate = isSlow ? 0.75 : 1.0;
+                            player.play().catch(resolve);
+                        });
+                    }
+                    player.onended = null;
+                    player.onerror = null;
+                    return;
+                }
+            } catch {}
+        }
+
+        // 4. Fallback to browser phonetic TTS
+        if (request === playRequest) browserSpeak(ulyText);
+    }
+
+    // Render Everyday Vocabulary Themes
+    function renderKidsTheme(themeKey = 'family') {
+        currentKidsTheme = themeKey;
+        const container = document.getElementById('kids-theme-container');
+        container.innerHTML = '';
+
+        if (themeKey === 'dialogues') {
+            const list = document.createElement('div');
+            list.className = 'kid-dialogue-list';
+            KIDS_THEMES.dialogues.forEach(d => {
+                const card = document.createElement('div');
+                card.className = 'dialogue-card';
+                card.innerHTML = `
+                    <strong style="font-size:0.95rem; color:var(--accent-primary); direction:ltr; text-align:left;">${d.title}</strong>
+                    <div class="dialogue-line">
+                        <span class="role-label">👩 ئاپا (Mom)</span>
+                        <div class="uy-text" style="font-size:1.25rem; margin-bottom:2px;">${formatUyghurHTML(d.momUy)}</div>
+                        <div style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:left;">${d.momUly} — <em>${d.momEn}</em></div>
+                        <button class="btn-secondary" style="margin-top:6px; padding:4px 10px; font-size:0.8rem;" onclick="speakUyghurPhrase('${d.momUly.replace(/'/g, "\\'")}')">🔊 Mom</button>
+                    </div>
+                    <div class="dialogue-line kid-role">
+                        <span class="role-label">🧒 بالا (Kid)</span>
+                        <div class="uy-text" style="font-size:1.25rem; margin-bottom:2px;">${formatUyghurHTML(d.kidUy)}</div>
+                        <div style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:left;">${d.kidUly} — <em>${d.kidEn}</em></div>
+                        <button class="btn-secondary" style="margin-top:6px; padding:4px 10px; font-size:0.8rem;" onclick="speakUyghurPhrase('${d.kidUly.replace(/'/g, "\\'")}')">🔊 Kid</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+            container.appendChild(list);
+            scheduleHydrateSyllables();
+            return;
+        }
+
+        if (themeKey === 'sentences') {
+            const grid = document.createElement('div');
+            grid.className = 'letter-sentences-grid';
+            KIDS_THEMES.sentences.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'sentence-card';
+                card.onclick = () => speakUyghurPhrase(item.uly);
+                card.innerHTML = `
+                    <div style="flex:1;">
+                        <span class="sentence-uy uy-text">${item.emoji} ${formatUyghurHTML(item.uy)}</span>
+                        <div class="sentence-meta"><strong>${item.uly}</strong> — ${item.en}</div>
+                    </div>
+                    <button class="btn-secondary" style="padding:6px 10px;" onclick="event.stopPropagation(); speakUyghurPhrase('${item.uly.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                `;
+                grid.appendChild(card);
+            });
+            container.appendChild(grid);
+            scheduleHydrateSyllables();
+            return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'kids-grid';
+        (KIDS_THEMES[themeKey] || KIDS_THEMES.family).forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'kid-card';
+            const slug = audioName(item.uly.split('/')[0]);
+            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly.split('/')[0].trim());
+            card.innerHTML = `
+                <div class="kid-emoji">${item.emoji}</div>
+                <div class="kid-uy uy-text">${formatUyghurHTML(item.uy)}</div>
+                <div class="kid-uly">${item.uly}</div>
+                <div class="kid-en">${item.en}</div>
+            `;
+            grid.appendChild(card);
+        });
+        container.appendChild(grid);
+        scheduleHydrateSyllables();
+    }
+
+    function filterKidsTheme(themeKey, btn) {
+        document.querySelectorAll('#section-kids .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderKidsTheme(themeKey);
+    }
+
+    // Handwriting / Tracing Canvas Logic
+    const canvas = document.getElementById('trace-canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+
+    function resizeCanvas() {
+        const wrapper = canvas.parentElement;
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        if (rect.width === 0) return;
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 7;
+        const stroke = getComputedStyle(document.documentElement).getPropertyValue('--accent-primary').trim() || '#B8333A';
+        ctx.strokeStyle = stroke;
+    }
+
+    function clearCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+        };
+    }
+
+    function startDraw(e) {
+        isDrawing = true;
+        const { x, y } = getCanvasCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+
+    function moveDraw(e) {
+        if (!isDrawing) return;
+        if (e.cancelable) e.preventDefault();
+        const { x, y } = getCanvasCoords(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+    }
+
+    function endDraw() {
+        isDrawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: true });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+    window.addEventListener('resize', resizeCanvas);
+
+    // Render Native Pronouns
+    function renderPronouns(cat = 'all') {
+        const grid = document.getElementById('pronouns-grid');
+        grid.innerHTML = '';
+
+        PRONOUNS.forEach(p => {
+            if (cat !== 'all' && p.category !== cat) return;
+            const card = document.createElement('div');
+            card.className = 'pronoun-card';
+            card.innerHTML = `
+                <div>
+                    <div class="pronoun-top">
+                        <span class="pronoun-uy uy-text">${p.uy}</span>
+                        <span class="pronoun-tag">${p.tag}</span>
+                    </div>
+                    <div class="pronoun-meaning" style="margin-top:8px;">
+                        <strong>${p.uly} — "${p.en}"</strong>
+                        <span>${p.note}</span>
+                    </div>
+                </div>
+                <div class="pronoun-example">
+                    <span class="uy-sent uy-text">${p.exUy}</span>
+                    <span class="en-sent"><strong>${p.exUly}</strong> • ${p.exEn}</span>
+                    <button class="btn-secondary" style="margin-top:8px; width:100%;" onclick="speakUyghurPhrase('${p.exUly.replace(/'/g, "\\'")}')">🔊 Listen Example</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function filterPronouns(cat, btn) {
+        document.querySelectorAll('#section-pronouns .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderPronouns(cat);
+    }
+
+    // UEY -> ULY Transliteration Engine
+    function convertScripts() {
+        const input = document.getElementById('uey-input').value;
+        const ulyMap = {
+            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
+            'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
+            'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+        };
+        // Strip word-initial hamza (ئ) before vowels, use apostrophe mid-word if needed
+        const cleaned = input.replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+
+        let uly = '';
+        for (const ch of cleaned) {
+            uly += ulyMap[ch] !== undefined ? ulyMap[ch] : ch;
+        }
+
+        document.getElementById('uly-output').textContent = uly;
+        const sylPreview = document.getElementById('syllable-preview');
+        if (sylPreview) {
+            sylPreview.innerHTML = formatUyghurHTML(input, true);
+            scheduleHydrateSyllables();
+        }
+    }
+
+    function ueyToUly(text) {
+        const ulyMap = {
+            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
+            'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
+            'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+        };
+        const cleaned = String(text).replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+        let out = '';
+        for (const ch of cleaned) out += ulyMap[ch] !== undefined ? ulyMap[ch] : ch;
+        return out;
+    }
+
+    async function playUyghurText(uyText) {
+        const cleanText = String(uyText || '').trim();
+        if (!cleanText) return;
+        const uly = ueyToUly(cleanText);
+        const slug = audioName(uly);
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+
+        // 1. Try pre-recorded word MP3 (respecting voice switcher), then phrase MP3
+        if (slug) {
+            for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, `./audio/phrases/${slug}.mp3`]) {
+                try {
+                    player.src = candidate;
+                    player.playbackRate = isSlow ? 0.75 : 1.0;
+                    await player.play();
+                    return;
+                } catch {}
+                if (request !== playRequest) return;
+            }
+        }
+
+        // 2. If running locally with serve.py, synthesize live via /tts
+        const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (isLocal) {
+            try {
+                const res = await fetch('tts?text=' + encodeURIComponent(cleanText));
+                const ct = res.headers.get('content-type') || '';
+                if (!res.ok || !ct.startsWith('audio/')) throw new Error('no local tts');
+                const blob = await res.blob();
+                if (request !== playRequest) return;
+                if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+                player.src = URL.createObjectURL(blob);
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                await player.play();
+                return;
+            } catch {}
+        }
+
+        // 3. Last-resort browser phonetic fallback
+        if (request === playRequest) browserSpeak(uly);
+    }
+
+    // =========================================================================
+    // READING PRACTICE / CURRICULUM EXPLORER (25 Sanitized Docs locally + Built-In Fallback)
+    // =========================================================================
+    let readingLoaded = false;
+    let readingDocs = [];
+    let readingCategory = 'all';
+    let readingSubMode = 'packs';
+    let currentReadingDoc = null;
+    let currentReadingPageIdx = 0;
+
+    const READING_CAT_LABELS = {
+        all: 'ھەممىسى (All)',
+        fast_literacy_vocab: 'تېز ساۋات (Levels 5–6)',
+        syllable_and_word_lists: 'بوغۇم ۋە سۆز (Word Lists)',
+        words_and_sentences: 'سۆز ۋە جۈملە (Sentences)',
+        letter_rhymes_and_exercises: 'قوشاقلار (Rhymes)',
+        intermediate_exercises: 'ئوتتۇرا مەشىق (Intermediate)'
+    };
+
+    function buildBuiltInReadingDocs() {
+        const allWords = ALPHABET.flatMap(l => l.words);
+        const uniqueWords = [];
+        const seen = new Set();
+        allWords.forEach(w => { if (!seen.has(w.uy)) { seen.add(w.uy); uniqueWords.push(w); } });
+        const twoSyl = uniqueWords.filter(w => splitUyghurWord(w.uy).length === 2);
+        const threePlus = uniqueWords.filter(w => splitUyghurWord(w.uy).length >= 3);
+        const toPage = (list, perPage = 16) => {
+            const pages = [];
+            for (let i = 0; i < list.length; i += perPage) {
+                pages.push({
+                    page: pages.length + 1,
+                    lines: [{ y: 0, tokens: list.slice(i, i + perPage).map(w => ({ text: w.uy, has_syllable_colors: true, segments: [] })) }]
+                });
+            }
+            return pages;
+        };
+        const sentPages = (sents, perPage = 10) => {
+            const pages = [];
+            for (let i = 0; i < sents.length; i += perPage) {
+                pages.push({
+                    page: pages.length + 1,
+                    lines: sents.slice(i, i + perPage).map((s, idx) => ({ y: idx * 30, tokens: [{ text: s.uy, has_syllable_colors: true, segments: [] }] }))
+                });
+            }
+            return pages;
+        };
+        return [
+            { id: 'builtin_2syl', filename: 'ئىككى بوغۇملۇق سۆزلەر (2-Syllable Words)', category: 'syllable_and_word_lists', focus: '2-syllable', pages: toPage(twoSyl) },
+            { id: 'builtin_3syl', filename: 'كۆپ بوغۇملۇق سۆزلەر (3+ Syllable Words)', category: 'fast_literacy_vocab', focus: '3+-syllable', pages: toPage(threePlus) },
+            { id: 'builtin_ev_sent', filename: 'كۈندىلىك جۈملىلەر (Everyday Sentences)', category: 'words_and_sentences', focus: 'everyday', pages: sentPages(KIDS_THEMES.sentences) },
+            { id: 'builtin_lt_sent', filename: 'ھەرپ جۈملىلىرى (All 32-Letter Sentences)', category: 'words_and_sentences', focus: '32 letters', pages: sentPages(Object.values(LETTER_SENTENCES).flat(), 12) }
+        ];
+    }
+
+    async function initReadingPractice() {
+        readingLoaded = true;
+        try {
+            const res = await fetch('./private_data/uyghur_curriculum_clean.json?v=3', { cache: 'no-store' });
+            if (!res.ok) throw new Error('local curriculum not found');
+            const data = await res.json();
+            if (Array.isArray(data.documents) && data.documents.length > 0) {
+                readingDocs = data.documents;
+                document.getElementById('reading-subtitle').textContent =
+                    `Loaded ${readingDocs.length} local curriculum packs (${data.sanitization_stats?.tokens_out || ''} syllable-colored tokens). Tap any word or line to listen!`;
+            } else {
+                readingDocs = buildBuiltInReadingDocs();
+            }
+        } catch {
+            readingDocs = buildBuiltInReadingDocs();
+            document.getElementById('reading-subtitle').textContent =
+                'Syllable-colored reading practice built from all 32 letters & everyday sentences. Tap any card to listen!';
+        }
+        const hasRhymes = readingDocs.some(d => d.category === 'letter_rhymes_and_exercises');
+        const rhymeTab = document.getElementById('tab-reading-rhymes');
+        if (rhymeTab) rhymeTab.style.display = hasRhymes ? '' : 'none';
+        renderReadingCatPills();
+        renderReadingDocList();
+    }
+
+    function getActiveReadingPool() {
+        if (readingSubMode === 'rhymes') {
+            return readingDocs.filter(d => d.category === 'letter_rhymes_and_exercises');
+        }
+        return readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises');
+    }
+
+    function renderReadingCatPills() {
+        const pills = document.getElementById('reading-cat-pills');
+        pills.innerHTML = '';
+        if (readingSubMode === 'rhymes') {
+            pills.style.display = 'none';
+            return;
+        }
+        pills.style.display = '';
+        const pool = getActiveReadingPool();
+        const cats = ['all', ...new Set(pool.map(d => d.category))];
+        if (!cats.includes(readingCategory)) readingCategory = 'all';
+        cats.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = `uy-text ${readingCategory === cat ? 'active' : ''}`;
+            btn.textContent = READING_CAT_LABELS[cat] || cat;
+            btn.onclick = () => {
+                readingCategory = cat;
+                renderReadingCatPills();
+                renderReadingDocList();
+            };
+            pills.appendChild(btn);
+        });
+    }
+
+    function renderReadingDocList() {
+        const listEl = document.getElementById('reading-doc-list');
+        listEl.innerHTML = '';
+        const pool = getActiveReadingPool();
+        const filtered = (readingSubMode === 'rhymes' || readingCategory === 'all') ? pool : pool.filter(d => d.category === readingCategory);
+        filtered.forEach((doc, idx) => {
+            const btn = document.createElement('button');
+            const isSel = currentReadingDoc && currentReadingDoc.id === doc.id;
+            btn.className = `doc-item-btn ${isSel ? 'active' : ''}`;
+            const cleanName = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+            btn.innerHTML = `
+                <span class="doc-item-title uy-text">${cleanName}</span>
+                <span class="doc-item-meta">${doc.focus || doc.category} • ${doc.pages.length} page(s)</span>
+            `;
+            btn.onclick = () => selectReadingDoc(doc);
+            listEl.appendChild(btn);
+            if (idx === 0 && (!currentReadingDoc || !filtered.includes(currentReadingDoc))) {
+                selectReadingDoc(doc);
+            }
+        });
+    }
+
+    function selectReadingDoc(doc) {
+        currentReadingDoc = doc;
+        currentReadingPageIdx = 0;
+        document.querySelectorAll('#reading-doc-list .doc-item-btn').forEach(b => b.classList.remove('active'));
+        const pool = getActiveReadingPool();
+        const filtered = (readingSubMode === 'rhymes' || readingCategory === 'all') ? pool : pool.filter(d => d.category === readingCategory);
+        const idx = filtered.indexOf(doc);
+        const btns = document.querySelectorAll('#reading-doc-list .doc-item-btn');
+        if (btns[idx]) btns[idx].classList.add('active');
+        renderReadingPage();
+    }
+
+    function renderReadingPage() {
+        if (!currentReadingDoc) return;
+        const pages = currentReadingDoc.pages.filter(p => p.lines && p.lines.length > 0);
+        if (!pages.length) {
+            document.getElementById('reading-content').innerHTML = '<p style="color:var(--text-secondary);">No readable text on this document.</p>';
+            return;
+        }
+        if (currentReadingPageIdx >= pages.length) currentReadingPageIdx = 0;
+        const page = pages[currentReadingPageIdx];
+
+        const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+        document.getElementById('reading-doc-title').textContent = cleanTitle;
+        document.getElementById('reading-doc-info').textContent =
+            `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • Page ${currentReadingPageIdx + 1} of ${pages.length}`;
+
+        const pager = document.getElementById('reading-page-controls');
+        pager.innerHTML = pages.length > 1 ? `
+            <button class="btn-secondary" ${currentReadingPageIdx === 0 ? 'disabled' : ''} onclick="stepReadingPage(-1)">← Prev</button>
+            <span style="font-size:0.82rem; font-weight:600;">${currentReadingPageIdx + 1} / ${pages.length}</span>
+            <button class="btn-secondary" ${currentReadingPageIdx >= pages.length - 1 ? 'disabled' : ''} onclick="stepReadingPage(1)">Next →</button>
+        ` : '';
+
+        const content = document.getElementById('reading-content');
+        content.innerHTML = '';
+
+        const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
+        const isRhymeSheet = currentReadingDoc.category === 'letter_rhymes_and_exercises';
+        if (isWordGrid) {
+            const grid = document.createElement('div');
+            grid.className = 'reading-tokens-grid';
+            page.lines.forEach(line => {
+                (line.tokens || []).forEach(tok => {
+                    const txt = (tok.text || '').trim();
+                    if (!txt) return;
+                    const card = document.createElement('div');
+                    card.className = 'reading-token-card';
+                    card.onclick = () => playUyghurText(txt);
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    card.innerHTML = `
+                        <span class="reading-token-uy uy-text">${formatUyghurHTML(txt, null, customSegs)}</span>
+                        <span class="reading-token-uly">${ueyToUly(txt)}</span>
+                    `;
+                    grid.appendChild(card);
+                });
+            });
+            content.appendChild(grid);
+        } else if (isRhymeSheet) {
+            // Render rhymes/poems (قوشاقلار) as one cohesive storybook reading page instead of chopped sentence cards
+            const sheet = document.createElement('div');
+            sheet.className = 'reading-line-card';
+            sheet.style.cssText = 'display:block; padding:22px 26px; cursor:default; background:var(--card-bg);';
+            const allLinesText = page.lines
+                .map(l => (l.tokens || []).map(t => t.text).join(' ').trim())
+                .filter(Boolean);
+            const fullText = allLinesText.join(' ');
+            const linesHtml = page.lines.map(line => {
+                const lineText = (line.tokens || []).map(t => t.text).join(' ').trim();
+                if (!lineText) return '';
+                const renderedTokens = (line.tokens || []).map(tok => {
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    return formatUyghurHTML(tok.text, null, customSegs);
+                }).join(' ');
+                return `<div style="margin-bottom:12px;">
+                    <div class="uy-text" style="font-size:1.55rem; line-height:2.1;">${renderedTokens}</div>
+                    <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
+                </div>`;
+            }).join('');
+            sheet.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border); direction:ltr;">
+                    <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
+                    <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
+                </div>
+                <div style="text-align:right; direction:rtl;">${linesHtml}</div>
+            `;
+            content.appendChild(sheet);
+        } else {
+            const nonEmptyLines = page.lines
+                .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
+                .filter(x => x.text);
+            const avgLen = nonEmptyLines.length ? nonEmptyLines.reduce((a, x) => a + x.text.length, 0) / nonEmptyLines.length : 0;
+            const useCompactGrid = nonEmptyLines.length >= 3 && avgLen <= 28;
+
+            const list = document.createElement('div');
+            list.className = 'reading-lines-list';
+            if (useCompactGrid) {
+                list.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px;';
+            }
+            nonEmptyLines.forEach(({ line, text: lineText }) => {
+                const card = document.createElement('div');
+                card.className = 'reading-line-card';
+                card.style.cssText = useCompactGrid
+                    ? 'display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:12px 14px;'
+                    : 'display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px;';
+                card.onclick = () => playUyghurText(lineText);
+                const renderedTokens = (line.tokens || []).map(tok => {
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    return formatUyghurHTML(tok.text, null, customSegs);
+                }).join(' ');
+                if (useCompactGrid) {
+                    card.innerHTML = `
+                        <div class="uy-text" style="font-size:1.45rem; text-align:right; direction:rtl;">${renderedTokens}</div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; direction:ltr;">
+                            <span style="font-size:0.8rem; color:var(--text-secondary);">${ueyToUly(lineText)}</span>
+                            <button class="btn-secondary" style="padding:4px 8px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                        </div>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div style="flex:1; text-align:right;">
+                            <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
+                            <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
+                        </div>
+                        <button class="btn-secondary" style="padding:6px 10px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                    `;
+                }
+                list.appendChild(card);
+            });
+            content.appendChild(list);
+        }
+        scheduleHydrateSyllables();
+    }
+
+    function stepReadingPage(delta) {
+        currentReadingPageIdx = Math.max(0, currentReadingPageIdx + delta);
+        renderReadingPage();
+    }
+
+    // =========================================================================
+    // SYLLABLE BLENDING LAB & BUILD-THE-WORD PUZZLE (قوشۇپ ئوقۇش)
+    // =========================================================================
+    const BLEND_VOWELS = [
+        { bare: 'ا', uly: 'a' }, { bare: 'ە', uly: 'ä' }, { bare: 'و', uly: 'o' }, { bare: 'ۇ', uly: 'u' },
+        { bare: 'ۆ', uly: 'ö' }, { bare: 'ۈ', uly: 'ü' }, { bare: 'ې', uly: 'ë' }, { bare: 'ى', uly: 'i' }
+    ];
+    const BLEND_CONSONANTS = ALPHABET.filter(l => l.type === 'consonant' && l.uey !== 'ڭ');
+    let blendCons = BLEND_CONSONANTS[0]; // ب
+    let blendVowel = BLEND_VOWELS[0];    // ا
+    let blendInitialized = false;
+    let builderWords = [];
+    let builderTarget = null;
+    let builderPicked = [];
+    let builderSolved = 0;
+
+    function setReadingSubMode(mode, btn) {
+        readingSubMode = mode;
+        document.querySelectorAll('#section-reading .panel-tab').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        const showPacksShell = mode === 'packs' || mode === 'rhymes';
+        document.getElementById('reading-packs-view').style.display = showPacksShell ? 'block' : 'none';
+        document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
+        if (showPacksShell) {
+            renderReadingCatPills();
+            renderReadingDocList();
+        }
+        if (mode === 'blend' && !blendInitialized) initBlendLab();
+        scheduleHydrateSyllables();
+    }
+
+    function initBlendLab() {
+        blendInitialized = true;
+        // Render vowel keys
+        const vGrid = document.getElementById('blend-vowels');
+        vGrid.innerHTML = '';
+        BLEND_VOWELS.forEach((v, i) => {
+            const b = document.createElement('button');
+            b.className = `blend-key vowel-key uy-text ${i === 0 ? 'active' : ''}`;
+            b.textContent = v.bare;
+            b.onclick = () => {
+                blendVowel = v;
+                vGrid.querySelectorAll('.blend-key').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                updateBlendDisplay(true);
+            };
+            vGrid.appendChild(b);
+        });
+        // Render consonant keys
+        const cGrid = document.getElementById('blend-consonants');
+        cGrid.innerHTML = '';
+        BLEND_CONSONANTS.forEach((c, i) => {
+            const b = document.createElement('button');
+            b.className = `blend-key uy-text ${i === 0 ? 'active' : ''}`;
+            b.textContent = c.uey;
+            b.onclick = () => {
+                blendCons = c;
+                cGrid.querySelectorAll('.blend-key').forEach(x => x.classList.remove('active'));
+                b.classList.add('active');
+                updateBlendDisplay(true);
+            };
+            cGrid.appendChild(b);
+        });
+        updateBlendDisplay(false);
+
+        // Build-the-Word pool (all unique 2+ syllable words from ALPHABET with real audio)
+        const seen = new Set();
+        builderWords = [];
+        ALPHABET.forEach(l => l.words.forEach(w => {
+            const syls = splitUyghurWord(w.uy);
+            if (syls.length >= 2 && !seen.has(w.uy)) {
+                seen.add(w.uy);
+                builderWords.push({ ...w, syls });
+            }
+        }));
+        nextBuilderWord();
+    }
+
+    function updateBlendDisplay(speak) {
+        const joined = blendCons.uey + blendVowel.bare;
+        const uly = blendCons.uly + blendVowel.uly;
+        document.getElementById('blend-formula').innerHTML = `<span class="uy-text">${blendCons.uey}</span> + <span class="uy-text">${blendVowel.bare}</span> =`;
+        document.getElementById('blend-result').textContent = joined;
+        document.getElementById('blend-uly').textContent = `${uly} (${blendCons.rightJoinOnly ? 'unjoined' : 'joined'})`;
+        if (speak) speakBlendedSyllable();
+    }
+
+    function speakBlendedSyllable() {
+        const uly = blendCons.uly + blendVowel.uly;
+        // If consonant + ە, we have native/soft letter clip; otherwise try phrase or browser phonetic
+        if (blendVowel.bare === 'ە') {
+            playHybridAudio(`./audio/soft/letters/${audioName(blendCons.uly)}.mp3`, uly);
+        } else {
+            browserSpeak(uly);
+        }
+    }
+
+    function nextBuilderWord() {
+        if (!builderWords.length) return;
+        builderTarget = builderWords[Math.floor(Math.random() * builderWords.length)];
+        builderPicked = [];
+        document.getElementById('builder-emoji').textContent = builderTarget.emoji || '✨';
+        document.getElementById('builder-en').textContent = `${builderTarget.en} (${builderTarget.syls.length} syllables)`;
+        document.getElementById('builder-feedback').textContent = '';
+        renderBuilderState();
+        playBuilderAudio();
+    }
+
+    function playBuilderAudio() {
+        if (!builderTarget) return;
+        playHybridAudio(`./audio/examples/${audioName(builderTarget.uly)}.mp3`, builderTarget.uly);
+    }
+
+    function resetBuilderAnswer() {
+        builderPicked = [];
+        document.getElementById('builder-feedback').textContent = '';
+        renderBuilderState();
+    }
+
+    function renderBuilderState() {
+        const ansEl = document.getElementById('builder-answer');
+        const chipsEl = document.getElementById('builder-chips');
+        const built = builderPicked.map(idx => builderTarget.syls[idx]).join('');
+        ansEl.innerHTML = built ? formatUyghurHTML(built) : '<span style="opacity:0.35; font-size:1.1rem; direction:ltr;">Tap syllables in order...</span>';
+
+        if (!builderTarget._order) {
+            builderTarget._order = builderTarget.syls.map((_, i) => i).sort(() => Math.random() - 0.5);
+            if (builderTarget._order.every((v, i) => v === i) && builderTarget._order.length > 1) {
+                builderTarget._order.reverse();
+            }
+        }
+        chipsEl.innerHTML = '';
+        builderTarget._order.forEach(idx => {
+            const btn = document.createElement('button');
+            btn.className = 'syl-chip uy-text';
+            btn.textContent = builderTarget.syls[idx];
+            btn.disabled = builderPicked.includes(idx);
+            btn.onclick = () => {
+                builderPicked.push(idx);
+                renderBuilderState();
+                if (builderPicked.length === builderTarget.syls.length) {
+                    const attempt = builderPicked.map(i => builderTarget.syls[i]).join('');
+                    const fb = document.getElementById('builder-feedback');
+                    if (attempt === builderTarget.uy) {
+                        builderSolved += 1;
+                        document.getElementById('builder-score').textContent = `Solved: ${builderSolved} ⭐`;
+                        fb.style.color = '#10b981';
+                        fb.textContent = `ئاپىرىن! ${builderTarget.uy} (${builderTarget.uly})`;
+                        playBuilderAudio();
+                        delete builderTarget._order;
+                        setTimeout(nextBuilderWord, 1250);
+                    } else {
+                        fb.style.color = '#ef4444';
+                        fb.textContent = 'قايتا سىناپ بېقىڭ (Try another order!)';
+                        setTimeout(resetBuilderAnswer, 850);
+                    }
+                }
+            };
+            chipsEl.appendChild(btn);
+        });
+        scheduleHydrateSyllables();
+    }
+
+    // 8 Voiced / Voiceless Minimal Pairs for Phonics Practice
+    const MINIMAL_PAIRS = [
+        { a: { uey: "ب", uly: "b", word: "بالا", wordUly: "bala", en: "child" }, b: { uey: "پ", uly: "p", word: "پىل", wordUly: "pil", en: "elephant" }, label: "b vs p (ب / پ)" },
+        { a: { uey: "د", uly: "d", word: "دادا", wordUly: "dada", en: "father" }, b: { uey: "ت", uly: "t", word: "تاغ", wordUly: "tagh", en: "mountain" }, label: "d vs t (د / ت)" },
+        { a: { uey: "ز", uly: "z", word: "زېمىن", wordUly: "zëmin", en: "earth" }, b: { uey: "س", uly: "s", word: "سۇ", wordUly: "su", en: "water" }, label: "z vs s (ز / س)" },
+        { a: { uey: "گ", uly: "g", word: "گۈل", wordUly: "gül", en: "flower" }, b: { uey: "ك", uly: "k", word: "كىتاب", wordUly: "kitab", en: "book" }, label: "g vs k (گ / ك)" },
+        { a: { uey: "غ", uly: "gh", word: "غاز", wordUly: "ghaz", en: "goose" }, b: { uey: "خ", uly: "x", word: "خەت", wordUly: "xät", en: "letter" }, label: "gh vs x (غ / خ)" },
+        { a: { uey: "ج", uly: "j", word: "جام", wordUly: "jam", en: "bowl" }, b: { uey: "چ", uly: "ch", word: "چاي", wordUly: "chay", en: "tea" }, label: "j vs ch (ج / چ)" },
+        { a: { uey: "ژ", uly: "zh", word: "ژۇرنال", wordUly: "zhurnal", en: "magazine" }, b: { uey: "ش", uly: "sh", word: "شىر", wordUly: "shir", en: "lion" }, label: "zh vs sh (ژ / ش)" },
+        { a: { uey: "ۋ", uly: "w", word: "ۋاقىت", wordUly: "waqit", en: "time" }, b: { uey: "ف", uly: "f", word: "فانۇس", wordUly: "fanus", en: "lantern" }, label: "w vs f (ۋ / ف)" }
+    ];
+
+    function copyConverted(elementId) {
+        const text = document.getElementById(elementId).textContent;
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+    }
+
+    // Multi-mode Interactive Quiz with Spaced Repetition
+    function setQuizMode(mode, btn) {
+        quizMode = mode;
+        spacedReviewQueue = [];
+        document.getElementById('quiz-review-count').textContent = '0';
+        document.querySelectorAll('.quiz-mode-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        startQuiz();
+    }
+
+    function startQuiz() {
+        const questionEl = document.getElementById('quiz-question');
+        const optionsEl = document.getElementById('quiz-options');
+        const feedbackEl = document.getElementById('quiz-feedback');
+        optionsEl.innerHTML = '';
+        feedbackEl.textContent = '';
+        quizLocked = false;
+
+        let correctItem, choices = [];
+
+        // Check if any missed item is due for spaced-repetition review
+        let dueItem = null;
+        for (let i = 0; i < spacedReviewQueue.length; i++) {
+            spacedReviewQueue[i].delay -= 1;
+            if (spacedReviewQueue[i].delay <= 0 && !dueItem) {
+                dueItem = spacedReviewQueue.splice(i, 1)[0].item;
+                i--;
+            }
+        }
+        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
+
+        if (quizMode === 'pairs') {
+            const pair = dueItem || MINIMAL_PAIRS[Math.floor(Math.random() * MINIMAL_PAIRS.length)];
+            const pickA = Math.random() < 0.5;
+            const targetSide = pickA ? pair.a : pair.b;
+            const otherSide = pickA ? pair.b : pair.a;
+            correctItem = targetSide;
+            const slug = audioName(targetSide.wordUly);
+            questionEl.innerHTML = `
+                <div style="margin-bottom:8px;">Listen to the word and pick the starting letter (<strong>${pair.label}</strong>):</div>
+                <button class="btn-primary" onclick="playHybridAudio('./audio/examples/${slug}.mp3', '${targetSide.wordUly}')">🔊 Listen to Word</button>
+            `;
+            choices = [targetSide, otherSide];
+            playHybridAudio(`./audio/examples/${slug}.mp3`, targetSide.wordUly);
+        } else if (quizMode === 'pronoun') {
+            correctItem = dueItem || PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+            questionEl.innerHTML = `Which Uyghur pronoun means <strong>"${correctItem.en}"</strong>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else if (quizMode === 'sentence') {
+            const allSents = [
+                ...KIDS_THEMES.sentences,
+                ...Object.values(LETTER_SENTENCES).flat()
+            ];
+            correctItem = dueItem || allSents[Math.floor(Math.random() * allSents.length)];
+            questionEl.innerHTML = `Which Uyghur sentence means <strong>"${correctItem.en}"</strong>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = allSents[Math.floor(Math.random() * allSents.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else if (quizMode === 'picture') {
+            const allKidWords = [
+                ...KIDS_THEMES.family,
+                ...KIDS_THEMES.colors,
+                ...KIDS_THEMES.animals,
+                ...KIDS_THEMES.food
+            ];
+            correctItem = dueItem || allKidWords[Math.floor(Math.random() * allKidWords.length)];
+            questionEl.innerHTML = `<div style="font-size:3rem; margin-bottom:4px;">${correctItem.emoji}</div>Which Uyghur word is <strong>"${correctItem.en}"</strong>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = allKidWords[Math.floor(Math.random() * allKidWords.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else if (quizMode === 'form') {
+            const connectables = ALPHABET.filter(l => l.med !== l.iso);
+            correctItem = dueItem || connectables[Math.floor(Math.random() * connectables.length)];
+            questionEl.innerHTML = `Which letter has the medial form <span class="uy-text" style="font-size:2rem; color:var(--accent-primary);">${correctItem.med}</span>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else {
+            correctItem = dueItem || ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            questionEl.innerHTML = `Which Uyghur letter corresponds to <strong>"${correctItem.uly}"</strong> (${correctItem.ipa})?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        }
+
+        choices.sort(() => Math.random() - 0.5);
+
+        choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn uy-text';
+            btn.textContent = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uy : c.uey;
+            if (quizMode === 'pairs') {
+                btn.innerHTML = `<span class="uy-text" style="font-size:2.2rem; display:block;">${c.uey}</span><span style="font-size:0.85rem; color:var(--text-secondary); direction:ltr; display:block;">${c.uly}</span>`;
+            }
+            if (quizMode === 'sentence') btn.style.fontSize = '1.35rem';
+            btn.onclick = () => {
+                if (quizLocked) return;
+                const isRight = c === correctItem;
+                if (isRight) {
+                    quizLocked = true;
+                    btn.classList.add('correct');
+                    quizScore += 10;
+                    quizStreak += 1;
+                    feedbackEl.textContent = quizMode === 'pairs'
+                        ? `توغرا! ${c.word} (${c.wordUly} — ${c.en})`
+                        : "توغرا! ناھايىتى ياخشى! (Correct!)";
+                    if (quizMode === 'pairs') {
+                        playHybridAudio(`./audio/examples/${audioName(c.wordUly)}.mp3`, c.wordUly);
+                    } else {
+                        const spoken = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uly.split('/')[0].trim() : c.words[0].uly;
+                        speakUyghurPhrase(spoken);
+                    }
+                    if (quizStreak > 0 && quizStreak % 5 === 0) {
+                        setTimeout(() => openCelebration(
+                            `${quizStreak} in a Row!`,
+                            `Amazing focus — your score is now ${quizScore} points!`,
+                            () => { closeCelebration(); startQuiz(); },
+                            'Next Question →'
+                        ), 650);
+                    } else {
+                        setTimeout(startQuiz, 1200);
+                    }
+                } else {
+                    btn.classList.add('wrong');
+                    quizStreak = 0;
+                    // Resurface missed item 2 questions later until mastered
+                    if (!spacedReviewQueue.some(q => q.item === correctItem)) {
+                        spacedReviewQueue.push({ item: correctItem, delay: 2 });
+                        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
+                    }
+                    feedbackEl.textContent = "قايتا سىناپ بېقىڭ (Try Again — we'll review this soon!)";
+                }
+                document.getElementById('quiz-score').textContent = quizScore;
+                document.getElementById('quiz-streak').textContent = quizStreak;
+            };
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    // Everyday Traditions & Words 12-Item Illustrated Deck (cropped hand-painted artwork from cultural-poster.jpg)
+    const CULTURE_ITEMS = [
+        { img: "assets/culture/items/doppa.webp", uy: "دوپپا", uly: "doppa", en: "Embroidered Hat" },
+        { img: "assets/culture/items/rawap.webp", uy: "راۋاپ", uly: "rawap", en: "Rawap Lute" },
+        { img: "assets/culture/items/nan.webp", uy: "نان", uly: "nan", en: "Naan Bread" },
+        { img: "assets/culture/items/anar.webp", uy: "ئانار", uly: "anar", en: "Pomegranate" },
+        { img: "assets/culture/items/dutar.webp", uy: "دۇتار", uly: "dutar", en: "Two-String Dutar" },
+        { img: "assets/culture/items/aetlis.webp", uy: "ئەتلەس", uly: "ätläs", en: "Atlas Silk" },
+        { img: "assets/culture/items/chaydan.webp", uy: "چايدان", uly: "chaydan", en: "Teapot" },
+        { img: "assets/culture/items/badam.webp", uy: "بادام", uly: "badam", en: "Almond Motif" },
+        { img: "assets/culture/items/chapan.webp", uy: "چاپان", uly: "chapan", en: "Traditional Robe" },
+        { img: "assets/culture/items/dap.webp", uy: "داپ", uly: "dap", en: "Frame Drum" },
+        { img: "assets/culture/items/polu.webp", uy: "پولۇ", uly: "polu", en: "Uyghur Pilaf" },
+        { img: "assets/culture/items/samsa.webp", uy: "سامسا", uly: "samsa", en: "Baked Samsa" }
+    ];
+
+    function renderCultureDeck() {
+        const grid = document.getElementById('culture-deck-grid');
+        if (!grid) return;
+        grid.innerHTML = '';
+        CULTURE_ITEMS.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'kid-card';
+            const slug = audioName(item.uly);
+            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly);
+            card.innerHTML = `
+                <img class="culture-item-img" src="${item.img}" loading="lazy" alt="${item.en}">
+                <div class="kid-uy uy-text">${formatUyghurHTML(item.uy)}</div>
+                <div class="kid-uly">${item.uly}</div>
+                <div class="kid-en">${item.en}</div>
+            `;
+            grid.appendChild(card);
+        });
+        scheduleHydrateSyllables();
+    }
+
+    // Theme Toggle (Warm Heritage vs Clean Focus) & Hero Art Toggle
+    let currentTheme = localStorage.getItem('uyghurTheme') || 'heritage';
+    let heroStorybook = false;
+    let pendingCelebrationNext = null;
+
+    function applyTheme(theme) {
+        currentTheme = theme;
+        if (theme === 'focus') {
+            document.documentElement.setAttribute('data-theme', 'focus');
+        } else {
+            document.documentElement.removeAttribute('data-theme');
+        }
+        const btn = document.getElementById('theme-toggle-btn');
+        if (btn) btn.textContent = theme === 'focus' ? '✨ Clean Focus' : '🎨 Heritage';
+        localStorage.setItem('uyghurTheme', theme);
+        resizeCanvas();
+        scheduleHydrateSyllables();
+    }
+
+    function toggleTheme() {
+        applyTheme(currentTheme === 'focus' ? 'heritage' : 'focus');
+    }
+
+    const HERO_VIEWS = [
+        { src: 'assets/culture/hero-family-supa.webp', nextLabel: '🏡 Courtyard View' },
+        { src: 'assets/culture/hero-courtyard.webp', nextLabel: '📖 Storybook View' },
+        { src: 'assets/culture/illustration-study.webp', nextLabel: '👨‍👩‍👧‍👦 Family View' }
+    ];
+    let heroViewIdx = 0;
+
+    function toggleHeroArt() {
+        heroViewIdx = (heroViewIdx + 1) % HERO_VIEWS.length;
+        const img = document.getElementById('heritage-hero-img');
+        const btn = document.getElementById('hero-art-btn');
+        if (img) img.src = HERO_VIEWS[heroViewIdx].src;
+        if (btn) btn.textContent = HERO_VIEWS[heroViewIdx].nextLabel;
+    }
+
+    // Full-screen gallery: first 3 entries match HERO_VIEWS order so the hero opens on the photo shown
+    const GALLERY = [
+        { src: 'assets/culture/hero-family-supa.webp', uy: 'سۇپادا بىللە ئوقۇش', en: 'Reading together as a family on the courtyard supa' },
+        { src: 'assets/culture/hero-courtyard.webp', uy: 'ھويلىدا كىتاب ئوقۇش', en: 'A family reading in a sunlit courtyard' },
+        { src: 'assets/culture/illustration-study.webp', uy: 'بىللە ئۆگىنىش', en: 'Children studying together (watercolor)' },
+        { src: 'assets/culture/illustration-dance.webp', uy: 'بايرام ئۇسسۇلى', en: 'A festive dance celebration (watercolor)' },
+        { src: 'assets/culture/kids-dance-photo.webp', uy: 'مۇزىكا ۋە ئۇسسۇل', en: 'Children dancing in the courtyard with a dap drum' },
+        { src: 'assets/culture/kids-classroom.webp', uy: 'مەكتەپتە ئۆگىنىش', en: 'Children learning together around a table' }
+    ];
+    let lightboxIdx = 0;
+
+    function renderPhotoGallery() {
+        const el = document.getElementById('photo-gallery');
+        if (!el) return;
+        el.innerHTML = GALLERY.map((p, i) => `
+            <button class="photo-thumb" type="button" onclick="openLightbox(${i})" title="${p.en}">
+                <img src="${p.src}" loading="lazy" alt="${p.en}">
+            </button>`).join('');
+    }
+
+    function showLightboxPhoto() {
+        const p = GALLERY[lightboxIdx];
+        const img = document.getElementById('lightbox-img');
+        img.src = p.src;
+        img.alt = p.en;
+        document.getElementById('lightbox-caption').innerHTML =
+            `<bdi class="uy-text" dir="rtl" lang="ug">${p.uy}</bdi>${p.en}`;
+        document.getElementById('lightbox-counter').textContent = `${lightboxIdx + 1} / ${GALLERY.length}`;
+    }
+
+    function openLightbox(idx = 0) {
+        lightboxIdx = ((idx % GALLERY.length) + GALLERY.length) % GALLERY.length;
+        showLightboxPhoto();
+        document.getElementById('lightbox').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+
+    function openLightboxBySrc(src) {
+        const idx = GALLERY.findIndex(p => p.src === src);
+        openLightbox(idx >= 0 ? idx : 0);
+    }
+
+    function closeLightbox() {
+        document.getElementById('lightbox').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function stepLightbox(delta) {
+        lightboxIdx = (lightboxIdx + delta + GALLERY.length) % GALLERY.length;
+        showLightboxPhoto();
+    }
+
+    document.addEventListener('keydown', (e) => {
+        const lb = document.getElementById('lightbox');
+        if (!lb || !lb.classList.contains('open')) return;
+        if (e.key === 'Escape') closeLightbox();
+        else if (e.key === 'ArrowRight') stepLightbox(1);
+        else if (e.key === 'ArrowLeft') stepLightbox(-1);
+    });
+
+    (function enableLightboxSwipe() {
+        let startX = null;
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.closest && e.target.closest('#lightbox')) startX = e.touches[0].clientX;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+            if (startX === null) return;
+            const dx = e.changedTouches[0].clientX - startX;
+            startX = null;
+            if (Math.abs(dx) > 50) stepLightbox(dx < 0 ? 1 : -1);
+        }, { passive: true });
+    })();
+
+    function openCelebration(title, msg, onNext, nextLabel = 'Next →') {
+        document.getElementById('celebration-title').textContent = title;
+        document.getElementById('celebration-msg').textContent = msg;
+        const nextBtn = document.getElementById('celebration-next-btn');
+        nextBtn.textContent = nextLabel;
+        pendingCelebrationNext = onNext || closeCelebration;
+        document.getElementById('celebration-modal').classList.add('open');
+    }
+
+    function closeCelebration() {
+        document.getElementById('celebration-modal').classList.remove('open');
+    }
+
+    function celebrationNextAction() {
+        if (typeof pendingCelebrationNext === 'function') pendingCelebrationNext();
+        else closeCelebration();
+    }
+
+    // Initialize App on Load
+    window.onload = function () {
+        applyTheme(currentTheme);
+        changeVoice(currentVoice);
+        renderAlphabet();
+        renderKidsTheme('family');
+        renderPronouns();
+        renderCultureDeck();
+        renderPhotoGallery();
+        updateQuickStrip();
+        convertScripts();
+        startQuiz();
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => scheduleHydrateSyllables());
+        } else {
+            scheduleHydrateSyllables();
+        }
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        }
+    };
