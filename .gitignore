@@ -5,3 +5,7 @@
 audio/letters_bare/
 audio/letters_try/
 audio/tests/
+private_pdfs/
+private_data/
+*.before-server.*
+private/

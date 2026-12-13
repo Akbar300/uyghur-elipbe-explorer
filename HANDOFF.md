@@ -27,3 +27,6 @@ Read `AGENTS.md` first for project rules.
 
 ## Backups
 `index.before-phrases.html`, `audio_list.before-phrases.json`
+
+## Read Aloud (typed text)
+`bash start.command` runs `serve.py` on 127.0.0.1:8765; the converter then uses the Uyghur model. Without it, the browser voice is used. Backup: `index.before-server.html`.
