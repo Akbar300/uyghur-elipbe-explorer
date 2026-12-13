@@ -273,7 +273,7 @@
         .heritage-hero {
             position: relative;
             width: 100%;
-            height: 92px;
+            min-height: 82px;
             border-radius: 14px;
             overflow: hidden;
             margin-bottom: 12px;
@@ -282,7 +282,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 20px;
+            padding: 12px 18px;
         }
 
         .heritage-hero img {
@@ -291,7 +291,7 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            object-position: center 35%;
+            object-position: center 32%;
             z-index: 0;
         }
 
@@ -299,7 +299,7 @@
             content: '';
             position: absolute;
             inset: 0;
-            background: linear-gradient(90deg, rgba(44, 30, 22, 0.72) 0%, rgba(44, 30, 22, 0.38) 52%, rgba(44, 30, 22, 0.78) 100%);
+            background: linear-gradient(90deg, rgba(44, 30, 22, 0.78) 0%, rgba(44, 30, 22, 0.42) 52%, rgba(44, 30, 22, 0.82) 100%);
             z-index: 1;
         }
 
@@ -310,22 +310,34 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
+            flex-wrap: wrap;
             width: 100%;
-            gap: 12px;
+            gap: 8px 14px;
         }
 
         .heritage-hero-title {
-            font-size: 1.35rem;
+            font-size: clamp(1.08rem, 2.5vw, 1.35rem);
             color: #FFFDF9;
-            text-shadow: 0 2px 8px rgba(0,0,0,0.45);
+            text-shadow: 0 2px 8px rgba(0,0,0,0.5);
             margin: 0;
+            line-height: 1.4;
         }
 
         .heritage-hero-sub {
-            font-size: 0.82rem;
+            font-size: 0.8rem;
             color: #F7EFE1;
             direction: ltr;
-            opacity: 0.95;
+            opacity: 0.94;
+        }
+
+        @media (max-width: 640px) {
+            .heritage-hero {
+                min-height: 68px;
+                padding: 10px 14px;
+            }
+            .heritage-hero-sub {
+                display: none;
+            }
         }
 
         .hero-mode-btn {
@@ -472,7 +484,7 @@
             box-shadow: 0 6px 16px rgba(184, 51, 58, 0.35);
         }
 
-        /* Unified Top App Bar */
+        /* Unified Compact Top App Bar */
         .app-topbar {
             width: 100%;
             max-width: var(--app-max-width);
@@ -480,13 +492,27 @@
             border: 1px solid var(--border-color);
             border-radius: 16px;
             padding: 8px 14px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             box-shadow: var(--shadow-sm);
             display: flex;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .topbar-main {
+            display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 10px 14px;
+            gap: 10px;
+            width: 100%;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            direction: ltr;
+            flex-shrink: 0;
         }
 
         .brand-block {
@@ -494,10 +520,11 @@
             align-items: baseline;
             gap: 10px;
             direction: ltr;
+            flex-shrink: 0;
         }
 
         .brand-block h1 {
-            font-size: 1.25rem;
+            font-size: 1.18rem;
             color: var(--accent-primary);
             margin: 0;
             letter-spacing: -0.02em;
@@ -505,38 +532,124 @@
         }
 
         .brand-sub {
-            color: var(--text-secondary);
-            font-size: 0.78rem;
             display: none;
         }
 
-        @media (min-width: 1280px) {
-            .brand-sub {
-                display: inline;
-            }
-        }
-
-        /* Navigation Tabs */
+        /* Navigation Tabs (Single clean row; horizontally scrollable on mobile) */
         .nav-tabs {
             display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            gap: 6px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            gap: 5px;
+            padding: 2px 0;
+        }
+
+        .nav-tabs::-webkit-scrollbar {
+            display: none;
         }
 
         .nav-tab {
             background: transparent;
             border: none;
             color: var(--text-secondary);
-            padding: 7px 12px;
+            padding: 6px 11px;
             border-radius: 10px;
             cursor: pointer;
-            font-size: 0.88rem;
+            font-size: 0.85rem;
             font-weight: 600;
-            transition: all 0.18s ease;
-            display: flex;
+            transition: all 0.16s ease;
+            display: inline-flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        @media (min-width: 1024px) {
+            .app-topbar {
+                gap: 0;
+            }
+            .topbar-main {
+                gap: 16px;
+            }
+            .nav-tabs-desktop-wrap {
+                flex: 1;
+                display: flex;
+                justify-content: center;
+                min-width: 0;
+            }
+        }
+
+        /* Collapsible Settings Drawer */
+        .controls-bar {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 8px 16px;
+            font-size: 0.83rem;
+            direction: ltr;
+            padding-top: 8px;
+            margin-top: 6px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .controls-bar.open {
+            display: flex;
+        }
+
+        /* Mobile Letter Detail Popup Modal (< 1024px) */
+        .mobile-detail-close {
+            display: none;
+        }
+
+        @media (max-width: 1023px) {
+            #detail-view.mobile-modal-open {
+                position: fixed;
+                inset: 12px;
+                z-index: 950;
+                max-height: calc(100vh - 24px);
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                box-shadow: 0 24px 64px rgba(44, 30, 22, 0.42);
+                border: 2px solid var(--accent-secondary);
+                margin: 0;
+            }
+            #detail-view:not(.mobile-modal-open) {
+                display: none !important;
+            }
+            .mobile-detail-close {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                background: var(--bg-accent-soft);
+                color: var(--text-primary);
+                border: 1px solid var(--border-color);
+                border-radius: 999px;
+                padding: 5px 12px;
+                font-size: 0.82rem;
+                font-weight: 700;
+                cursor: pointer;
+            }
+            .mobile-modal-backdrop {
+                position: fixed;
+                inset: 0;
+                background: rgba(44, 30, 22, 0.55);
+                backdrop-filter: blur(3px);
+                z-index: 940;
+                display: none;
+            }
+            .mobile-modal-backdrop.open {
+                display: block;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .mobile-modal-backdrop {
+                display: none !important;
+            }
         }
 
         .nav-tab.active {
@@ -547,16 +660,6 @@
         .nav-tab:hover:not(.active) {
             background: var(--bg-accent-soft);
             color: var(--text-primary);
-        }
-
-        /* Controls Bar (integrated in topbar) */
-        .controls-bar {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 8px 12px;
-            font-size: 0.82rem;
-            direction: ltr;
         }
 
         .control-group {
@@ -1613,36 +1716,48 @@
 
     <!-- Unified Compact Top App Bar -->
     <header class="app-topbar">
-        <div class="brand-block">
-            <h1>Uyghur Elipbe</h1>
-            <span class="brand-sub">Alphabet, Word Practice &amp; Writing Lab</span>
+        <div class="topbar-main">
+            <div class="brand-block">
+                <h1>Uyghur Elipbe</h1>
+            </div>
+
+            <div class="topbar-actions">
+                <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">
+                    🎨 Heritage
+                </button>
+                <button class="theme-toggle-btn" id="settings-toggle-btn" onclick="toggleSettingsDrawer()" title="Font, ULY, Syllables &amp; Audio Speed">
+                    ⚙️ Settings
+                </button>
+            </div>
         </div>
 
-        <nav class="nav-tabs" aria-label="Main sections">
-            <button class="nav-tab active" onclick="switchSection('alphabet', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">ئېلىپبە</bdi> Alphabet
-            </button>
-            <button class="nav-tab" onclick="switchSection('reading', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">ئوقۇش</bdi> Reading
-            </button>
-            <button class="nav-tab" onclick="switchSection('kids', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">كۈندىلىك سۆزلەر</bdi> Everyday Words
-            </button>
-            <button class="nav-tab" onclick="switchSection('pronouns', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">ئالماشلار</bdi> Pronouns
-            </button>
-            <button class="nav-tab" onclick="switchSection('converter', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">يېزىق</bdi> Converter
-            </button>
-            <button class="nav-tab" onclick="switchSection('quiz', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
-            </button>
-            <button class="nav-tab" onclick="switchSection('culture', this)">
-                <bdi class="uy-text" dir="rtl" lang="ug">مەدەنىيەت</bdi> Culture
-            </button>
-        </nav>
+        <div class="nav-tabs-desktop-wrap">
+            <nav class="nav-tabs" aria-label="Main sections">
+                <button class="nav-tab active" onclick="switchSection('alphabet', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">ئېلىپبە</bdi> Alphabet
+                </button>
+                <button class="nav-tab" onclick="switchSection('reading', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">ئوقۇش</bdi> Reading
+                </button>
+                <button class="nav-tab" onclick="switchSection('kids', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">كۈندىلىك</bdi> Everyday
+                </button>
+                <button class="nav-tab" onclick="switchSection('pronouns', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">ئالماش</bdi> Pronouns
+                </button>
+                <button class="nav-tab" onclick="switchSection('converter', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">يېزىق</bdi> Converter
+                </button>
+                <button class="nav-tab" onclick="switchSection('quiz', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
+                </button>
+                <button class="nav-tab" onclick="switchSection('culture', this)">
+                    <bdi class="uy-text" dir="rtl" lang="ug">مەدەنىيەت</bdi> Culture
+                </button>
+            </nav>
+        </div>
 
-        <div class="controls-bar">
+        <div class="controls-bar" id="settings-drawer">
             <div class="control-group">
                 <label for="font-select"><strong>Font:</strong></label>
                 <select id="font-select" onchange="changeUyghurFont(this.value)">
@@ -1671,10 +1786,6 @@
                     <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> 0.75x Slow
                 </label>
             </div>
-
-            <button class="theme-toggle-btn" id="theme-toggle-btn" onclick="toggleTheme()" title="Switch between Warm Heritage and Clean Focus mode">
-                🎨 Heritage
-            </button>
         </div>
     </header>
 
@@ -1708,6 +1819,9 @@
                 </div>
             </aside>
 
+            <!-- Mobile Modal Backdrop for Letter Detail -->
+            <div class="mobile-modal-backdrop" id="mobile-modal-backdrop" onclick="closeMobileLetterModal()"></div>
+
             <!-- Detailed Inspector + Word Practice + Tracing Pad -->
             <div id="detail-view">
                 <svg class="corner-ornament tl heritage-only" viewBox="0 0 28 28" aria-hidden="true"><path d="M2 26V6C2 3.8 3.8 2 6 2H26M6 18V10C6 7.8 7.8 6 10 6H18" fill="none" stroke="#C9973E" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="10" r="2.2" fill="#B8333A"/></svg>
@@ -1722,6 +1836,7 @@
                         </div>
                     </div>
                     <div class="action-row">
+                        <button class="mobile-detail-close" onclick="closeMobileLetterModal()">✕ Close</button>
                         <button class="btn-secondary" onclick="stepLetter(-1)" title="Previous letter">← Prev</button>
                         <button class="btn-primary" onclick="playLetterSound()">
                             🔊 <span class="uy-text">ئاڭلاش</span> (Listen)
@@ -2686,7 +2801,7 @@
 
             const tile = document.createElement('div');
             tile.className = `letter-tile ${item.type === 'vowel' ? 'is-vowel' : ''} ${showUly ? '' : 'hide-uly'} ${currentLetter && currentLetter.id === item.id ? 'selected' : ''}`;
-            tile.onclick = () => selectLetter(item);
+            tile.onclick = () => selectLetter(item, true);
 
             tile.innerHTML = `
                 <span class="badge-type" title="${item.type}"></span>
@@ -2705,7 +2820,7 @@
     }
 
     // Select a Letter & Populate Detail View
-    function selectLetter(item, shouldScroll = false) {
+    function selectLetter(item, userTriggered = false) {
         currentLetter = item;
         currentTraceForm = 'iso';
         renderAlphabet(currentFilter);
@@ -2739,19 +2854,37 @@
 
         // Update tracing guide & reset canvas
         document.getElementById('canvas-guide').textContent = item.uey;
+
+        if (userTriggered) {
+            playLetterSound();
+            if (window.innerWidth < 1024) {
+                detailView.classList.add('mobile-modal-open');
+                document.getElementById('mobile-modal-backdrop').classList.add('open');
+                detailView.scrollTop = 0;
+            }
+        }
+
         resizeCanvas();
         clearCanvas();
+    }
 
-        if (shouldScroll && window.innerWidth < 1024) {
-            detailView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+    function closeMobileLetterModal() {
+        document.getElementById('detail-view').classList.remove('mobile-modal-open');
+        document.getElementById('mobile-modal-backdrop').classList.remove('open');
+    }
+
+    function toggleSettingsDrawer() {
+        const drawer = document.getElementById('settings-drawer');
+        const btn = document.getElementById('settings-toggle-btn');
+        const isOpen = drawer.classList.toggle('open');
+        if (btn) btn.textContent = isOpen ? '✕ Settings' : '⚙️ Settings';
     }
 
     function stepLetter(delta) {
         const list = currentFilter === 'all' ? ALPHABET : ALPHABET.filter(l => l.type === currentFilter);
         const idx = list.findIndex(l => l.id === currentLetter.id);
         const nextIdx = (idx + delta + list.length) % list.length;
-        selectLetter(list[nextIdx], false);
+        selectLetter(list[nextIdx], true);
     }
 
     function setTraceForm(formKey, boxEl) {
