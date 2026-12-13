@@ -1072,13 +1072,15 @@
     async function initReadingPractice() {
         readingLoaded = true;
         try {
-            const res = await fetch('./private_data/uyghur_curriculum_clean.json?v=3', { cache: 'no-store' });
-            if (!res.ok) throw new Error('local curriculum not found');
+            const res = await fetch('./data/reading_packs.json?v=1', { cache: 'no-store' });
+            if (!res.ok) throw new Error('reading packs not found');
             const data = await res.json();
             if (Array.isArray(data.documents) && data.documents.length > 0) {
                 readingDocs = data.documents;
+                const practiceCount = readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises').length;
+                const rhymeCount = readingDocs.length - practiceCount;
                 document.getElementById('reading-subtitle').textContent =
-                    `Loaded ${readingDocs.length} local curriculum packs (${data.sanitization_stats?.tokens_out || ''} syllable-colored tokens). Tap any word or line to listen!`;
+                    `${practiceCount} syllable-colored reading packs + ${rhymeCount} rhyme sheets (CV ladders, graded Level 1–2 sentences & Levels 5–6 vocab). Tap any card to listen!`;
             } else {
                 readingDocs = buildBuiltInReadingDocs();
             }
@@ -1351,16 +1353,23 @@
         });
         updateBlendDisplay(false);
 
-        // Build-the-Word pool (all unique 2+ syllable words from ALPHABET with real audio)
+        // Build-the-Word pool (all unique 2+ syllable single words from ALPHABET + KIDS_THEMES with real audio)
         const seen = new Set();
         builderWords = [];
-        ALPHABET.forEach(l => l.words.forEach(w => {
-            const syls = splitUyghurWord(w.uy);
-            if (syls.length >= 2 && !seen.has(w.uy)) {
-                seen.add(w.uy);
-                builderWords.push({ ...w, syls });
+        const addCandidate = (w) => {
+            const cleanUy = String(w.uy || '').split('/')[0].trim();
+            const cleanUly = String(w.uly || '').split('/')[0].trim();
+            if (!cleanUy || /\s/.test(cleanUy) || seen.has(cleanUy)) return;
+            const syls = splitUyghurWord(cleanUy);
+            if (syls.length >= 2) {
+                seen.add(cleanUy);
+                builderWords.push({ ...w, uy: cleanUy, uly: cleanUly, syls });
             }
-        }));
+        };
+        ALPHABET.forEach(l => l.words.forEach(addCandidate));
+        ['family', 'animals', 'food', 'nature', 'home', 'colors', 'numbers'].forEach(k => {
+            (KIDS_THEMES[k] || []).forEach(addCandidate);
+        });
         nextBuilderWord();
     }
 
@@ -1374,12 +1383,12 @@
     }
 
     function speakBlendedSyllable() {
+        const joined = blendCons.uey + blendVowel.bare;
         const uly = blendCons.uly + blendVowel.uly;
-        // If consonant + ە, we have native/soft letter clip; otherwise try phrase or browser phonetic
         if (blendVowel.bare === 'ە') {
-            playHybridAudio(`./audio/soft/letters/${audioName(blendCons.uly)}.mp3`, uly);
+            playHybridAudio(`./audio/letters/${audioName(blendCons.uly)}.mp3`, uly);
         } else {
-            browserSpeak(uly);
+            playUyghurText(joined);
         }
     }
 
@@ -1540,7 +1549,9 @@
                 ...KIDS_THEMES.family,
                 ...KIDS_THEMES.colors,
                 ...KIDS_THEMES.animals,
-                ...KIDS_THEMES.food
+                ...KIDS_THEMES.food,
+                ...KIDS_THEMES.nature,
+                ...KIDS_THEMES.home
             ];
             correctItem = dueItem || allKidWords[Math.floor(Math.random() * allKidWords.length)];
             questionEl.innerHTML = `<div style="font-size:3rem; margin-bottom:4px;">${correctItem.emoji}</div>Which Uyghur word is <strong>"${correctItem.en}"</strong>?`;

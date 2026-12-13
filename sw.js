@@ -1,5 +1,5 @@
-const CACHE_NAME = 'uyghur-elipbe-v1';
-const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'uyghur-elipbe-v2';
+const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).catch(() => {}));

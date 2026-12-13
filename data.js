@@ -431,7 +431,14 @@
             { emoji: "🦁", uy: "شىر", uly: "shir", en: "Lion" },
             { emoji: "🐘", uy: "پىل", uly: "pil", en: "Elephant" },
             { emoji: "🐻", uy: "ئېيىق", uly: "ëyiq", en: "Bear" },
-            { emoji: "🐟", uy: "بېلىق", uly: "bëliq", en: "Fish" }
+            { emoji: "🐟", uy: "بېلىق", uly: "bëliq", en: "Fish" },
+            { emoji: "🐒", uy: "مايمۇن", uly: "maymun", en: "Monkey" },
+            { emoji: "🐢", uy: "تاشپاقا", uly: "tashpaqa", en: "Turtle" },
+            { emoji: "🐯", uy: "يولۋاس", uly: "yolwas", en: "Tiger" },
+            { emoji: "🦒", uy: "زىراپە", uly: "zirapä", en: "Giraffe" },
+            { emoji: "🦜", uy: "شاتۇتى", uly: "shatuti", en: "Parrot" },
+            { emoji: "🕷️", uy: "ئۆمۈچۈك", uly: "ömüchük", en: "Spider" },
+            { emoji: "🐐", uy: "ئوغلاق", uly: "oghlaq", en: "Baby Goat" }
         ],
         food: [
             { emoji: "🫓", uy: "نان", uly: "nan", en: "Naan Bread" },
@@ -445,7 +452,41 @@
             { emoji: "🍐", uy: "نەشپۈت", uly: "näshpüt", en: "Pear" },
             { emoji: "🍑", uy: "شاپتۇل", uly: "shaptul", en: "Peach" },
             { emoji: "🍜", uy: "لەڭمەن", uly: "längmän", en: "Laghman Noodles" },
-            { emoji: "🍚", uy: "پولۇ", uly: "polu", en: "Polo (Pilaf)" }
+            { emoji: "🍚", uy: "پولۇ", uly: "polu", en: "Polo (Pilaf)" },
+            { emoji: "🍑", uy: "ئۆرۈك", uly: "örük", en: "Apricot" },
+            { emoji: "🍯", uy: "بال", uly: "bal", en: "Nectar / Honey" },
+            { emoji: "🥕", uy: "چامغۇر", uly: "chamghur", en: "Turnip" },
+            { emoji: "🧄", uy: "سامساق", uly: "samsaq", en: "Garlic" },
+            { emoji: "🍬", uy: "شېكەر", uly: "shëkär", en: "Sugar" },
+            { emoji: "🫖", uy: "چەينەك", uly: "chäynäk", en: "Teapot" }
+        ],
+        nature: [
+            { emoji: "🌙", uy: "ئاي", uly: "ay", en: "Moon" },
+            { emoji: "❄️", uy: "قار", uly: "qar", en: "Snow" },
+            { emoji: "🌧️", uy: "يامغۇر", uly: "yamghur", en: "Rain" },
+            { emoji: "🌳", uy: "باغ", uly: "bagh", en: "Garden / Orchard" },
+            { emoji: "🍃", uy: "يوپۇرماق", uly: "yopurmaq", en: "Leaf" },
+            { emoji: "🏔️", uy: "داۋان", uly: "dawan", en: "Mountain Pass" },
+            { emoji: "🪺", uy: "ئۇۋا", uly: "uwa", en: "Bird Nest" },
+            { emoji: "🌋", uy: "ۋولقان", uly: "wolqan", en: "Volcano" },
+            { emoji: "🌅", uy: "سەھەر", uly: "sähär", en: "Dawn / Early Morning" },
+            { emoji: "🌟", uy: "چولپان", uly: "cholpan", en: "Morning Star" },
+            { emoji: "🌱", uy: "ئۇرۇق", uly: "uruq", en: "Seed" },
+            { emoji: "🗺️", uy: "خەرىتە", uly: "xäritä", en: "Map" }
+        ],
+        home: [
+            { emoji: "👩‍🏫", uy: "ئۇستاز", uly: "ustaz", en: "Teacher / Master" },
+            { emoji: "🔤", uy: "ئېلىپبە", uly: "ëlipbä", en: "Alphabet" },
+            { emoji: "📚", uy: "ئۆگىنىش", uly: "öginish", en: "Learning" },
+            { emoji: "🎒", uy: "سومكا", uly: "somka", en: "Backpack / Bag" },
+            { emoji: "🪑", uy: "ئورۇندۇق", uly: "orunduq", en: "Chair" },
+            { emoji: "🛏️", uy: "كارىۋات", uly: "kariwat", en: "Bed" },
+            { emoji: "🛌", uy: "يوتقان", uly: "yotqan", en: "Quilt / Blanket" },
+            { emoji: "💡", uy: "لامپۇچكا", uly: "lampuchka", en: "Lightbulb" },
+            { emoji: "🚪", uy: "دەرۋازا", uly: "därwaza", en: "Courtyard Gate" },
+            { emoji: "✈️", uy: "ئايروپىلان", uly: "ayropilan", en: "Airplane" },
+            { emoji: "🚢", uy: "پاراخوت", uly: "paraxot", en: "Ship" },
+            { emoji: "🥁", uy: "ناغرا", uly: "naghra", en: "Naghra Drum" }
         ],
         dialogues: [
             {
