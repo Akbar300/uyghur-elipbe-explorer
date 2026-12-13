@@ -8,6 +8,7 @@ audio/letters_try/
 audio/tests/
 *.before-phrases.*
 *.log
+audio_preview.html
 *.py
 *.command
 AGENTS.md

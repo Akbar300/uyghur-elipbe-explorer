@@ -7,5 +7,6 @@ audio/letters_try/
 audio/tests/
 private_pdfs/
 private_data/
+audio_preview.html
 *.before-server.*
 private/
