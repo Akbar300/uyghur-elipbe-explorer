@@ -103,6 +103,146 @@
             font-family: var(--uyghur-font);
             font-weight: var(--uyghur-weight);
             line-height: 1.55;
+            letter-spacing: 0 !important;
+        }
+
+        .syl-canvas-host {
+            display: inline-flex;
+            align-items: center;
+            vertical-align: middle;
+        }
+
+        .syl-canvas-host canvas {
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        /* Reading Practice (Curriculum Explorer) */
+        .reading-workspace {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 14px;
+            width: 100%;
+            align-items: start;
+        }
+
+        @media (min-width: 1024px) {
+            .reading-workspace {
+                grid-template-columns: 330px minmax(0, 1fr);
+            }
+        }
+
+        .reading-sidebar {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 12px;
+            box-shadow: var(--shadow-sm);
+            max-height: 76vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .doc-item-btn {
+            text-align: right;
+            background: var(--bg-primary);
+            border: 1.5px solid var(--border-color);
+            border-radius: 11px;
+            padding: 9px 12px;
+            cursor: pointer;
+            color: var(--text-primary);
+            transition: border-color 0.14s, background 0.14s;
+        }
+
+        .doc-item-btn:hover, .doc-item-btn.active {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .doc-item-title {
+            font-size: 1.02rem;
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .doc-item-meta {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            direction: ltr;
+            display: block;
+            text-align: left;
+        }
+
+        .reading-stage {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-md);
+            width: 100%;
+        }
+
+        .reading-tokens-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .reading-token-card {
+            background: var(--bg-primary);
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.14s, border-color 0.14s, background 0.14s;
+        }
+
+        .reading-token-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .reading-token-uy {
+            font-size: 1.75rem;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .reading-token-uly {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            direction: ltr;
+            display: block;
+        }
+
+        .reading-lines-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .reading-line-card {
+            background: var(--bg-primary);
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            transition: border-color 0.14s, background 0.14s;
+        }
+
+        .reading-line-card:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
         }
 
         /* Unified Top App Bar */
@@ -1237,19 +1377,22 @@
 
         <nav class="nav-tabs" aria-label="Main sections">
             <button class="nav-tab active" onclick="switchSection('alphabet', this)">
-                <span class="uy-text">ئېلىپبە</span> Alphabet
+                <bdi class="uy-text" dir="rtl" lang="ug">ئېلىپبە</bdi> Alphabet
+            </button>
+            <button class="nav-tab" onclick="switchSection('reading', this)">
+                <bdi class="uy-text" dir="rtl" lang="ug">ئوقۇش</bdi> Reading
             </button>
             <button class="nav-tab" onclick="switchSection('kids', this)">
-                <span class="uy-text">كۈندىلىك سۆزلەر</span> Everyday Words
+                <bdi class="uy-text" dir="rtl" lang="ug">كۈندىلىك سۆزلەر</bdi> Everyday Words
             </button>
             <button class="nav-tab" onclick="switchSection('pronouns', this)">
-                <span class="uy-text">ئالماشلار</span> Pronouns
+                <bdi class="uy-text" dir="rtl" lang="ug">ئالماشلار</bdi> Pronouns
             </button>
             <button class="nav-tab" onclick="switchSection('converter', this)">
-                <span class="uy-text">يېزىق</span> Converter
+                <bdi class="uy-text" dir="rtl" lang="ug">يېزىق</bdi> Converter
             </button>
             <button class="nav-tab" onclick="switchSection('quiz', this)">
-                <span class="uy-text">مەشىق</span> Quiz
+                <bdi class="uy-text" dir="rtl" lang="ug">مەشىق</bdi> Quiz
             </button>
         </nav>
 
@@ -1372,6 +1515,31 @@
         </div>
     </section>
 
+    <!-- SECTION 1B: READING PRACTICE (ئوقۇش مەشىقى — Curriculum Explorer) -->
+    <section id="section-reading" class="view-section">
+        <div class="pronouns-intro">
+            <div>
+                <h2 class="uy-text" style="margin:0 0 2px; font-size:1.25rem; color:var(--accent-primary);">ئوقۇش مەشىقى — Syllable Reading Practice</h2>
+                <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Tap any word or line to hear it aloud. Toggle Syllables above to switch between color-coded and plain text.</span>
+            </div>
+            <div class="filter-pills" id="reading-cat-pills" style="margin:0;"></div>
+        </div>
+
+        <div class="reading-workspace">
+            <aside class="reading-sidebar" id="reading-doc-list"></aside>
+            <div class="reading-stage" id="reading-stage">
+                <div class="panel-header" style="border-bottom:1px solid var(--border-color); padding-bottom:10px;">
+                    <div>
+                        <strong id="reading-doc-title" class="uy-text" style="font-size:1.25rem; color:var(--accent-primary);"></strong>
+                        <div id="reading-doc-info" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr;"></div>
+                    </div>
+                    <div id="reading-page-controls" style="display:flex; gap:6px; align-items:center; direction:ltr;"></div>
+                </div>
+                <div id="reading-content"></div>
+            </div>
+        </div>
+    </section>
+
     <!-- SECTION 2: EVERYDAY WORDS & TOPICS (كۈندىلىك سۆزلەر) -->
     <section id="section-kids" class="view-section">
         <div class="pronouns-intro">
@@ -1445,6 +1613,7 @@
 
             <div class="quiz-mode-pills">
                 <button class="active" onclick="setQuizMode('letter', this)">Letter → Latin</button>
+                <button onclick="setQuizMode('pairs', this)">Sound Pairs</button>
                 <button onclick="setQuizMode('picture', this)">Picture Words</button>
                 <button onclick="setQuizMode('sentence', this)">Sentences</button>
                 <button onclick="setQuizMode('form', this)">Positional Form</button>
@@ -2004,9 +2173,9 @@
     let quizLocked = false;
     let spacedReviewQueue = [];
 
-    // Uyghur syllable splitter & colorizer (preserves cursive joining with ZWJ where needed)
+    // Safari/iOS-safe Uyghur syllable splitter & Canvas-clipped renderer
+    // Keeps every Uyghur word intact (no <span> splits, no ZWJ) so cursive joining & لا ligatures never break.
     const UY_VOWELS = new Set(['ا', 'ە', 'و', 'ۇ', 'ۆ', 'ۈ', 'ې', 'ى']);
-    const UY_RIGHT_ONLY = new Set(['ا', 'ە', 'د', 'ر', 'ز', 'ژ', 'و', 'ۇ', 'ۆ', 'ۈ', 'ۋ']);
 
     function splitUyghurWord(word) {
         const chars = Array.from(word);
@@ -2024,12 +2193,9 @@
             if (gap === 0) {
                 cuts.push(nextV);
             } else if (gap === 1) {
-                // Single consonant (or hamza) between vowels starts next syllable
                 cuts.push(curV + 1);
             } else {
-                // 2+ consonants: if nextV - 1 is hamza (ئ), keep hamza with nextV
-                const cut = chars[nextV - 1] === 'ئ' ? nextV - 1 : nextV - 1;
-                cuts.push(cut);
+                cuts.push(nextV - 1);
             }
         }
         cuts.push(chars.length);
@@ -2041,25 +2207,122 @@
         return syllables;
     }
 
-    function formatUyghurHTML(text, forceSyllables = null) {
-        const useSyl = forceSyllables !== null ? forceSyllables : showSyllables;
-        const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        if (!useSyl) return esc(text);
+    function getSyllablePalette() {
+        const st = getComputedStyle(document.documentElement);
+        return [
+            st.getPropertyValue('--syl-a').trim() || '#007A5E',
+            st.getPropertyValue('--syl-b').trim() || '#d97706',
+            st.getPropertyValue('--syl-c').trim() || '#2563eb'
+        ];
+    }
 
-        // Process each Uyghur word token while preserving spaces and punctuation
-        return text.replace(/[\u0620-\u06FF]+/g, word => {
+    function normalizePdfColor(hex) {
+        const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const c = (hex || '#000000').toLowerCase();
+        if (dark && (c === '#000000' || c === '#000' || c === 'black')) return '#e8f5f3';
+        if (dark && (c === '#bf0000' || c === '#ff0000' || c === '#c00000')) return '#f87171';
+        if (dark && (c === '#4573c4' || c === '#0070c0')) return '#60a5fa';
+        if (dark && (c === '#008000' || c === '#00b050')) return '#34d399';
+        return hex || (dark ? '#e8f5f3' : '#173533');
+    }
+
+    function formatUyghurHTML(text, forceSyllables = null, customSegments = null) {
+        const useSyl = forceSyllables !== null ? forceSyllables : showSyllables;
+        const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        if (!useSyl) return `<bdi dir="rtl" lang="ug">${esc(text)}</bdi>`;
+
+        // If custom PDF syllable segments are provided for a single word token
+        if (customSegments && customSegments.length > 1 && !/\s/.test(text.trim())) {
+            const payload = esc(JSON.stringify(customSegments.map(s => ({ t: s.text, c: s.color }))));
+            return `<span class="syl-canvas-host" dir="rtl" lang="ug" data-word="${esc(text)}" data-segs="${payload}">${esc(text)}</span>`;
+        }
+
+        // Process each Uyghur word token while keeping the whole word intact for Safari/iOS shaping
+        return String(text).replace(/[\u0620-\u06FF]+/g, word => {
             const syls = splitUyghurWord(word);
-            if (syls.length <= 1) return `<span class="syl-0">${esc(word)}</span>`;
-            return syls.map((syl, idx) => {
-                const prevSyl = idx > 0 ? syls[idx - 1] : '';
-                const nextSyl = idx < syls.length - 1 ? syls[idx + 1] : '';
-                const prevLast = prevSyl ? prevSyl[prevSyl.length - 1] : '';
-                const curLast = syl[syl.length - 1];
-                const joinLeft = prevLast && !UY_RIGHT_ONLY.has(prevLast);
-                const joinRight = nextSyl && !UY_RIGHT_ONLY.has(curLast);
-                const content = (joinLeft ? '\u200D' : '') + esc(syl) + (joinRight ? '\u200D' : '');
-                return `<span class="syl-${idx % 3}">${content}</span>`;
-            }).join('');
+            if (syls.length <= 1) return `<bdi class="syl-0" dir="rtl" lang="ug">${esc(word)}</bdi>`;
+            const payload = esc(JSON.stringify(syls.map((s, idx) => ({ t: s, i: idx % 3 }))));
+            return `<span class="syl-canvas-host" dir="rtl" lang="ug" data-word="${esc(word)}" data-segs="${payload}">${esc(word)}</span>`;
+        });
+    }
+
+    let hydrateTimer = null;
+    function scheduleHydrateSyllables() {
+        if (hydrateTimer) cancelAnimationFrame(hydrateTimer);
+        hydrateTimer = requestAnimationFrame(() => hydrateSyllableCanvases(document));
+    }
+
+    function hydrateSyllableCanvases(root = document) {
+        const hosts = root.querySelectorAll('.syl-canvas-host');
+        if (!hosts.length) return;
+        const palette = getSyllablePalette();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        hosts.forEach(host => {
+            const word = host.dataset.word;
+            if (!word) return;
+            let segs;
+            try { segs = JSON.parse(host.dataset.segs || '[]'); } catch { return; }
+            if (segs.length <= 1) return;
+
+            const cs = getComputedStyle(host);
+            const fontSize = parseFloat(cs.fontSize) || 24;
+            const fontWeight = cs.fontWeight || '700';
+            const fontFamily = cs.fontFamily || "'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif";
+            const fontStr = `${fontWeight} ${fontSize}px ${fontFamily}`;
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.font = fontStr;
+            ctx.direction = 'rtl';
+
+            const fullMetrics = ctx.measureText(word);
+            const padX = Math.ceil(fontSize * 0.14);
+            const w = Math.ceil(fullMetrics.width) + padX * 2;
+            const ascent = Math.ceil(fullMetrics.actualBoundingBoxAscent || fontSize * 0.85);
+            const descent = Math.ceil(fullMetrics.actualBoundingBoxDescent || fontSize * 0.45);
+            const h = Math.max(Math.ceil(fontSize * 1.48), ascent + descent + 8);
+            const baseline = Math.round((h + ascent - descent) / 2);
+
+            canvas.width = Math.max(1, Math.round(w * dpr));
+            canvas.height = Math.max(1, Math.round(h * dpr));
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            canvas.setAttribute('role', 'img');
+            canvas.setAttribute('aria-label', word);
+
+            ctx.scale(dpr, dpr);
+            ctx.font = fontStr;
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+
+            // Measure each segment's proportional width inside the full shaped word
+            const rawWidths = segs.map(s => Math.max(1, ctx.measureText(s.t).width));
+            const sumWidths = rawWidths.reduce((a, b) => a + b, 0) || 1;
+            const totalW = fullMetrics.width;
+
+            // In RTL, segment 0 sits at the RIGHT edge (w - padX) and moves leftward
+            let cursorRight = w - padX;
+            segs.forEach((seg, idx) => {
+                const segW = (rawWidths[idx] / sumWidths) * totalW;
+                const clipLeft = idx === segs.length - 1 ? 0 : cursorRight - segW;
+                const clipRight = idx === 0 ? w : cursorRight;
+                const color = seg.c ? normalizePdfColor(seg.c) : palette[seg.i % palette.length];
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(clipLeft, 0, Math.max(0, clipRight - clipLeft), h);
+                ctx.clip();
+                ctx.fillStyle = color;
+                ctx.fillText(word, w - padX, baseline);
+                ctx.restore();
+
+                cursorRight -= segW;
+            });
+
+            host.innerHTML = '';
+            host.appendChild(canvas);
         });
     }
 
@@ -2070,6 +2333,8 @@
         document.getElementById(`section-${sectionId}`).classList.add('active');
         if (btn) btn.classList.add('active');
         if (sectionId === 'alphabet') resizeCanvas();
+        if (sectionId === 'reading' && !readingLoaded) initReadingPractice();
+        scheduleHydrateSyllables();
     }
 
     // Font Switcher
@@ -2085,6 +2350,11 @@
         const chosen = map[styleKey] || map['tuz-tom'];
         root.style.setProperty('--uyghur-font', chosen[0]);
         root.style.setProperty('--uyghur-weight', chosen[1]);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => scheduleHydrateSyllables());
+        } else {
+            setTimeout(scheduleHydrateSyllables, 120);
+        }
     }
 
     // Render Alphabet Grid
@@ -2220,6 +2490,7 @@
             `;
             container.appendChild(card);
         });
+        scheduleHydrateSyllables();
     }
 
     function setWordPracticeMode(mode, btn) {
@@ -2317,6 +2588,7 @@
         });
 
         // Auto-play the target word prompt
+        scheduleHydrateSyllables();
         playHybridAudio(`./audio/examples/${slug}.mp3`, target.uly);
     }
 
@@ -2331,7 +2603,9 @@
         renderLetterWords();
         if (wordPracticeMode === 'drill') renderLetterDrillQuestion();
         renderKidsTheme(currentKidsTheme);
+        if (readingLoaded) renderReadingPage();
         convertScripts();
+        scheduleHydrateSyllables();
     }
 
     function toggleSpeed(slow) {
@@ -2451,6 +2725,7 @@
                 list.appendChild(card);
             });
             container.appendChild(list);
+            scheduleHydrateSyllables();
             return;
         }
 
@@ -2471,6 +2746,7 @@
                 grid.appendChild(card);
             });
             container.appendChild(grid);
+            scheduleHydrateSyllables();
             return;
         }
 
@@ -2490,6 +2766,7 @@
             grid.appendChild(card);
         });
         container.appendChild(grid);
+        scheduleHydrateSyllables();
     }
 
     function filterKidsTheme(themeKey, btn) {
@@ -2614,8 +2891,246 @@
 
         document.getElementById('uly-output').textContent = uly;
         const sylPreview = document.getElementById('syllable-preview');
-        if (sylPreview) sylPreview.innerHTML = formatUyghurHTML(input, true);
+        if (sylPreview) {
+            sylPreview.innerHTML = formatUyghurHTML(input, true);
+            scheduleHydrateSyllables();
+        }
     }
+
+    function ueyToUly(text) {
+        const ulyMap = {
+            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
+            'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
+            'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+        };
+        const cleaned = String(text).replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+        let out = '';
+        for (const ch of cleaned) out += ulyMap[ch] !== undefined ? ulyMap[ch] : ch;
+        return out;
+    }
+
+    function playUyghurText(uyText) {
+        const uly = ueyToUly(uyText);
+        const slug = audioName(uly);
+        if (!slug) return;
+        // Try local example MP3 first, then phrase MP3, then browser fallback
+        playHybridAudio(`./audio/examples/${slug}.mp3`, uly);
+    }
+
+    // =========================================================================
+    // READING PRACTICE / CURRICULUM EXPLORER (25 Sanitized Docs locally + Built-In Fallback)
+    // =========================================================================
+    let readingLoaded = false;
+    let readingDocs = [];
+    let readingCategory = 'all';
+    let currentReadingDoc = null;
+    let currentReadingPageIdx = 0;
+
+    const READING_CAT_LABELS = {
+        all: 'ھەممىسى (All)',
+        fast_literacy_vocab: 'تېز ساۋات (Levels 5–6)',
+        syllable_and_word_lists: 'بوغۇم ۋە سۆز (Word Lists)',
+        words_and_sentences: 'سۆز ۋە جۈملە (Sentences)',
+        letter_rhymes_and_exercises: 'قوشاقلار (Rhymes)',
+        intermediate_exercises: 'ئوتتۇرا مەشىق (Intermediate)'
+    };
+
+    function buildBuiltInReadingDocs() {
+        const allWords = ALPHABET.flatMap(l => l.words);
+        const uniqueWords = [];
+        const seen = new Set();
+        allWords.forEach(w => { if (!seen.has(w.uy)) { seen.add(w.uy); uniqueWords.push(w); } });
+        const twoSyl = uniqueWords.filter(w => splitUyghurWord(w.uy).length === 2);
+        const threePlus = uniqueWords.filter(w => splitUyghurWord(w.uy).length >= 3);
+        const toPage = (list, perPage = 16) => {
+            const pages = [];
+            for (let i = 0; i < list.length; i += perPage) {
+                pages.push({
+                    page: pages.length + 1,
+                    lines: [{ y: 0, tokens: list.slice(i, i + perPage).map(w => ({ text: w.uy, has_syllable_colors: true, segments: [] })) }]
+                });
+            }
+            return pages;
+        };
+        const sentPages = (sents, perPage = 10) => {
+            const pages = [];
+            for (let i = 0; i < sents.length; i += perPage) {
+                pages.push({
+                    page: pages.length + 1,
+                    lines: sents.slice(i, i + perPage).map((s, idx) => ({ y: idx * 30, tokens: [{ text: s.uy, has_syllable_colors: true, segments: [] }] }))
+                });
+            }
+            return pages;
+        };
+        return [
+            { id: 'builtin_2syl', filename: 'ئىككى بوغۇملۇق سۆزلەر (2-Syllable Words)', category: 'syllable_and_word_lists', focus: '2-syllable', pages: toPage(twoSyl) },
+            { id: 'builtin_3syl', filename: 'كۆپ بوغۇملۇق سۆزلەر (3+ Syllable Words)', category: 'fast_literacy_vocab', focus: '3+-syllable', pages: toPage(threePlus) },
+            { id: 'builtin_ev_sent', filename: 'كۈندىلىك جۈملىلەر (Everyday Sentences)', category: 'words_and_sentences', focus: 'everyday', pages: sentPages(KIDS_THEMES.sentences) },
+            { id: 'builtin_lt_sent', filename: 'ھەرپ جۈملىلىرى (All 32-Letter Sentences)', category: 'words_and_sentences', focus: '32 letters', pages: sentPages(Object.values(LETTER_SENTENCES).flat(), 12) }
+        ];
+    }
+
+    async function initReadingPractice() {
+        readingLoaded = true;
+        try {
+            const res = await fetch('./private_data/uyghur_curriculum_clean.json');
+            if (!res.ok) throw new Error('local curriculum not found');
+            const data = await res.json();
+            if (Array.isArray(data.documents) && data.documents.length > 0) {
+                readingDocs = data.documents;
+                document.getElementById('reading-subtitle').textContent =
+                    `Loaded ${readingDocs.length} local curriculum packs (${data.sanitization_stats?.tokens_out || ''} syllable-colored tokens). Tap any word or line to listen!`;
+            } else {
+                readingDocs = buildBuiltInReadingDocs();
+            }
+        } catch {
+            readingDocs = buildBuiltInReadingDocs();
+            document.getElementById('reading-subtitle').textContent =
+                'Syllable-colored reading practice built from all 32 letters & everyday sentences. Tap any card to listen!';
+        }
+        renderReadingCatPills();
+        renderReadingDocList();
+    }
+
+    function renderReadingCatPills() {
+        const pills = document.getElementById('reading-cat-pills');
+        pills.innerHTML = '';
+        const cats = ['all', ...new Set(readingDocs.map(d => d.category))];
+        cats.forEach(cat => {
+            const btn = document.createElement('button');
+            btn.className = `uy-text ${readingCategory === cat ? 'active' : ''}`;
+            btn.textContent = READING_CAT_LABELS[cat] || cat;
+            btn.onclick = () => {
+                readingCategory = cat;
+                renderReadingCatPills();
+                renderReadingDocList();
+            };
+            pills.appendChild(btn);
+        });
+    }
+
+    function renderReadingDocList() {
+        const listEl = document.getElementById('reading-doc-list');
+        listEl.innerHTML = '';
+        const filtered = readingCategory === 'all' ? readingDocs : readingDocs.filter(d => d.category === readingCategory);
+        filtered.forEach((doc, idx) => {
+            const btn = document.createElement('button');
+            const isSel = currentReadingDoc && currentReadingDoc.id === doc.id;
+            btn.className = `doc-item-btn ${isSel ? 'active' : ''}`;
+            const cleanName = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+            btn.innerHTML = `
+                <span class="doc-item-title uy-text">${cleanName}</span>
+                <span class="doc-item-meta">${doc.focus || doc.category} • ${doc.pages.length} page(s)</span>
+            `;
+            btn.onclick = () => selectReadingDoc(doc);
+            listEl.appendChild(btn);
+            if (idx === 0 && (!currentReadingDoc || !filtered.includes(currentReadingDoc))) {
+                selectReadingDoc(doc);
+            }
+        });
+    }
+
+    function selectReadingDoc(doc) {
+        currentReadingDoc = doc;
+        currentReadingPageIdx = 0;
+        document.querySelectorAll('#reading-doc-list .doc-item-btn').forEach(b => b.classList.remove('active'));
+        const filtered = readingCategory === 'all' ? readingDocs : readingDocs.filter(d => d.category === readingCategory);
+        const idx = filtered.indexOf(doc);
+        const btns = document.querySelectorAll('#reading-doc-list .doc-item-btn');
+        if (btns[idx]) btns[idx].classList.add('active');
+        renderReadingPage();
+    }
+
+    function renderReadingPage() {
+        if (!currentReadingDoc) return;
+        const pages = currentReadingDoc.pages.filter(p => p.lines && p.lines.length > 0);
+        if (!pages.length) {
+            document.getElementById('reading-content').innerHTML = '<p style="color:var(--text-secondary);">No readable text on this document.</p>';
+            return;
+        }
+        if (currentReadingPageIdx >= pages.length) currentReadingPageIdx = 0;
+        const page = pages[currentReadingPageIdx];
+
+        const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+        document.getElementById('reading-doc-title').textContent = cleanTitle;
+        document.getElementById('reading-doc-info').textContent =
+            `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • Page ${currentReadingPageIdx + 1} of ${pages.length}`;
+
+        const pager = document.getElementById('reading-page-controls');
+        pager.innerHTML = pages.length > 1 ? `
+            <button class="btn-secondary" ${currentReadingPageIdx === 0 ? 'disabled' : ''} onclick="stepReadingPage(-1)">← Prev</button>
+            <span style="font-size:0.82rem; font-weight:600;">${currentReadingPageIdx + 1} / ${pages.length}</span>
+            <button class="btn-secondary" ${currentReadingPageIdx >= pages.length - 1 ? 'disabled' : ''} onclick="stepReadingPage(1)">Next →</button>
+        ` : '';
+
+        const content = document.getElementById('reading-content');
+        content.innerHTML = '';
+
+        const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
+        if (isWordGrid) {
+            const grid = document.createElement('div');
+            grid.className = 'reading-tokens-grid';
+            page.lines.forEach(line => {
+                (line.tokens || []).forEach(tok => {
+                    const txt = (tok.text || '').trim();
+                    if (!txt) return;
+                    const card = document.createElement('div');
+                    card.className = 'reading-token-card';
+                    card.onclick = () => playUyghurText(txt);
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    card.innerHTML = `
+                        <span class="reading-token-uy uy-text">${formatUyghurHTML(txt, null, customSegs)}</span>
+                        <span class="reading-token-uly">${ueyToUly(txt)}</span>
+                    `;
+                    grid.appendChild(card);
+                });
+            });
+            content.appendChild(grid);
+        } else {
+            const list = document.createElement('div');
+            list.className = 'reading-lines-list';
+            page.lines.forEach(line => {
+                const lineText = (line.tokens || []).map(t => t.text).join(' ').trim();
+                if (!lineText) return;
+                const card = document.createElement('div');
+                card.className = 'reading-line-card';
+                card.onclick = () => playUyghurText(lineText);
+                const renderedTokens = (line.tokens || []).map(tok => {
+                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    return formatUyghurHTML(tok.text, null, customSegs);
+                }).join(' ');
+                card.innerHTML = `
+                    <div style="flex:1;">
+                        <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:left;">${ueyToUly(lineText)}</div>
+                    </div>
+                    <button class="btn-secondary" style="padding:6px 10px;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                `;
+                list.appendChild(card);
+            });
+            content.appendChild(list);
+        }
+        scheduleHydrateSyllables();
+    }
+
+    function stepReadingPage(delta) {
+        currentReadingPageIdx = Math.max(0, currentReadingPageIdx + delta);
+        renderReadingPage();
+    }
+
+    // 8 Voiced / Voiceless Minimal Pairs for Phonics Practice
+    const MINIMAL_PAIRS = [
+        { a: { uey: "ب", uly: "b", word: "بالا", wordUly: "bala", en: "child" }, b: { uey: "پ", uly: "p", word: "پىل", wordUly: "pil", en: "elephant" }, label: "b vs p (ب / پ)" },
+        { a: { uey: "د", uly: "d", word: "دادا", wordUly: "dada", en: "father" }, b: { uey: "ت", uly: "t", word: "تاغ", wordUly: "tagh", en: "mountain" }, label: "d vs t (د / ت)" },
+        { a: { uey: "ز", uly: "z", word: "زېمىن", wordUly: "zëmin", en: "earth" }, b: { uey: "س", uly: "s", word: "سۇ", wordUly: "su", en: "water" }, label: "z vs s (ز / س)" },
+        { a: { uey: "گ", uly: "g", word: "گۈل", wordUly: "gül", en: "flower" }, b: { uey: "ك", uly: "k", word: "كىتاب", wordUly: "kitab", en: "book" }, label: "g vs k (گ / ك)" },
+        { a: { uey: "غ", uly: "gh", word: "غاز", wordUly: "ghaz", en: "goose" }, b: { uey: "خ", uly: "x", word: "خەت", wordUly: "xät", en: "letter" }, label: "gh vs x (غ / خ)" },
+        { a: { uey: "ج", uly: "j", word: "جام", wordUly: "jam", en: "bowl" }, b: { uey: "چ", uly: "ch", word: "چاي", wordUly: "chay", en: "tea" }, label: "j vs ch (ج / چ)" },
+        { a: { uey: "ژ", uly: "zh", word: "ژۇرنال", wordUly: "zhurnal", en: "magazine" }, b: { uey: "ش", uly: "sh", word: "شىر", wordUly: "shir", en: "lion" }, label: "zh vs sh (ژ / ش)" },
+        { a: { uey: "ۋ", uly: "w", word: "ۋاقىت", wordUly: "waqit", en: "time" }, b: { uey: "ف", uly: "f", word: "فانۇس", wordUly: "fanus", en: "lantern" }, label: "w vs f (ۋ / ف)" }
+    ];
 
     function copyConverted(elementId) {
         const text = document.getElementById(elementId).textContent;
@@ -2658,7 +3173,20 @@
         }
         document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
 
-        if (quizMode === 'pronoun') {
+        if (quizMode === 'pairs') {
+            const pair = dueItem || MINIMAL_PAIRS[Math.floor(Math.random() * MINIMAL_PAIRS.length)];
+            const pickA = Math.random() < 0.5;
+            const targetSide = pickA ? pair.a : pair.b;
+            const otherSide = pickA ? pair.b : pair.a;
+            correctItem = targetSide;
+            const slug = audioName(targetSide.wordUly);
+            questionEl.innerHTML = `
+                <div style="margin-bottom:8px;">Listen to the word and pick the starting letter (<strong>${pair.label}</strong>):</div>
+                <button class="btn-primary" onclick="playHybridAudio('./audio/examples/${slug}.mp3', '${targetSide.wordUly}')">🔊 Listen to Word</button>
+            `;
+            choices = [targetSide, otherSide];
+            playHybridAudio(`./audio/examples/${slug}.mp3`, targetSide.wordUly);
+        } else if (quizMode === 'pronoun') {
             correctItem = dueItem || PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
             questionEl.innerHTML = `Which Uyghur pronoun means <strong>"${correctItem.en}"</strong>?`;
             choices = [correctItem];
@@ -2717,6 +3245,9 @@
             const btn = document.createElement('button');
             btn.className = 'option-btn uy-text';
             btn.textContent = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uy : c.uey;
+            if (quizMode === 'pairs') {
+                btn.innerHTML = `<span class="uy-text" style="font-size:2.2rem; display:block;">${c.uey}</span><span style="font-size:0.85rem; color:var(--text-secondary); direction:ltr; display:block;">${c.uly}</span>`;
+            }
             if (quizMode === 'sentence') btn.style.fontSize = '1.35rem';
             btn.onclick = () => {
                 if (quizLocked) return;
@@ -2726,9 +3257,15 @@
                     btn.classList.add('correct');
                     quizScore += 10;
                     quizStreak += 1;
-                    feedbackEl.textContent = "توغرا! ناھايىتى ياخشى! (Correct!)";
-                    const spoken = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uly.split('/')[0].trim() : c.words[0].uly;
-                    speakUyghurPhrase(spoken);
+                    feedbackEl.textContent = quizMode === 'pairs'
+                        ? `توغرا! ${c.word} (${c.wordUly} — ${c.en})`
+                        : "توغرا! ناھايىتى ياخشى! (Correct!)";
+                    if (quizMode === 'pairs') {
+                        playHybridAudio(`./audio/examples/${audioName(c.wordUly)}.mp3`, c.wordUly);
+                    } else {
+                        const spoken = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uly.split('/')[0].trim() : c.words[0].uly;
+                        speakUyghurPhrase(spoken);
+                    }
                     setTimeout(startQuiz, 1200);
                 } else {
                     btn.classList.add('wrong');
@@ -2755,6 +3292,11 @@
         renderPronouns();
         convertScripts();
         startQuiz();
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => scheduleHydrateSyllables());
+        } else {
+            scheduleHydrateSyllables();
+        }
     };
 </script>
 </body>

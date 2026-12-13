@@ -1,0 +1,15 @@
+.venv/
+.git/
+private_pdfs/
+private_data/
+scripts/
+audio/letters_bare/
+audio/letters_try/
+audio/tests/
+*.before-phrases.*
+*.log
+*.py
+*.command
+AGENTS.md
+HANDOFF.md
+TASKS.md
