@@ -6,6 +6,7 @@ scripts/
 audio/letters_bare/
 audio/letters_try/
 audio/tests/
+audio/ixxan_backup/
 *.before-phrases.*
 *.log
 audio_preview.html
