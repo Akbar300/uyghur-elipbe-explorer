@@ -1,0 +1,7 @@
+.venv/
+*.log
+.DS_Store
+*.before-phrases.*
+audio/letters_bare/
+audio/letters_try/
+audio/tests/

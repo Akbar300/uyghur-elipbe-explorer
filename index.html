@@ -1,0 +1,1726 @@
+<!DOCTYPE html>
+<html lang="ug" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Uyghur Elipbe Explorer</title>
+    <meta name="claude:search" content="A Uyghur alphabet learning app for children, families and beginners. Explore the 32 letters in Arabic and Latin script, trace them, browse picture words and pronouns, convert text and take quizzes.">
+    <!-- Authentic Uyghur Web Fonts (UKIJ) + Google Fonts Fallback -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Verified Live UKIJ Fonts from Okyanus & UyCode Repositories */
+        @font-face {
+            font-family: 'UKIJ Tuz Tom';
+            src: url('fonts/UKIJTuzBB.ttf') format('truetype'),
+                 local('UKIJ Tuz Tom');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'UKIJ Basma';
+            src: url('fonts/UKIJBasma.ttf') format('truetype'),
+                 local('UKIJ Basma');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'UKIJ Qara';
+            src: url('fonts/UKIJQara-b.ttf') format('truetype'),
+                 local('UKIJ Qara');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'UKIJ Kufi';
+            src: url('fonts/UKIJKu.ttf') format('truetype'),
+                 local('UKIJ Kufi');
+            font-display: swap;
+        }
+        @font-face {
+            font-family: 'UKIJ Nasq';
+            src: url('fonts/UKIJNsq.ttf') format('truetype'),
+                 local('UKIJ Nasq');
+            font-display: swap;
+        }
+
+        :root {
+            --bg-primary: #f2f8f6;
+            --bg-secondary: #ffffff;
+            --bg-accent-soft: #e6f4f0;
+            --text-primary: #173533;
+            --text-secondary: #4e6e6c;
+            --accent-primary: #007A5E;
+            --accent-hover: #006049;
+            --accent-secondary: #E0C068;
+            --border-color: #cde3dd;
+            --shadow-sm: 0 4px 10px rgba(0, 50, 40, 0.05);
+            --shadow-md: 0 8px 20px rgba(0, 50, 40, 0.09);
+            --uyghur-font: 'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif;
+            --uyghur-weight: 700;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-primary: #0f1c1b;
+                --bg-secondary: #172928;
+                --bg-accent-soft: #1e3735;
+                --text-primary: #e8f5f3;
+                --text-secondary: #9bbab7;
+                --accent-primary: #10b981;
+                --accent-hover: #059669;
+                --accent-secondary: #eab308;
+                --border-color: #284543;
+                --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.25);
+                --shadow-md: 0 8px 20px rgba(0, 0, 0, 0.35);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Uyghur Typography Class */
+        .uy-text {
+            font-family: var(--uyghur-font);
+            font-weight: var(--uyghur-weight);
+            line-height: 1.55;
+        }
+
+        header {
+            text-align: center;
+            max-width: 840px;
+            width: 100%;
+            margin-bottom: 14px;
+        }
+
+        h1 {
+            font-size: clamp(1.6rem, 4vw, 2.35rem);
+            color: var(--accent-primary);
+            margin: 4px 0;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+            margin: 0;
+            direction: ltr;
+        }
+
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            max-width: 840px;
+            margin-bottom: 14px;
+            background: var(--bg-secondary);
+            padding: 8px;
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .nav-tab {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 10px 14px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.92rem;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-tab.active {
+            background: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .nav-tab:hover:not(.active) {
+            background: var(--bg-accent-soft);
+            color: var(--text-primary);
+        }
+
+        /* Controls Bar */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            width: 100%;
+            max-width: 840px;
+            background: var(--bg-secondary);
+            padding: 10px 14px;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            font-size: 0.88rem;
+        }
+
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            direction: ltr;
+        }
+
+        select {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* View Sections */
+        .view-section {
+            display: none;
+            width: 100%;
+            max-width: 840px;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .view-section.active {
+            display: flex;
+        }
+
+        /* Filter Pills */
+        .filter-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .filter-pills button {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 16px;
+            border-radius: 999px;
+            cursor: pointer;
+            font-size: 0.98rem;
+            transition: all 0.2s;
+        }
+
+        .filter-pills button.active {
+            background: var(--accent-primary);
+            color: #ffffff;
+            border-color: var(--accent-primary);
+        }
+
+        /* Alphabet Grid */
+        #alphabet-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+            gap: 10px;
+            width: 100%;
+        }
+
+        .letter-tile {
+            background: var(--bg-secondary);
+            border: 2px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 6px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+            position: relative;
+        }
+
+        .letter-tile:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent-primary);
+            box-shadow: var(--shadow-md);
+        }
+
+        .letter-tile.selected {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .letter-tile .badge-type {
+            position: absolute;
+            top: 6px;
+            left: 6px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            opacity: 0.65;
+        }
+
+        .letter-tile.is-vowel .badge-type {
+            background: #d97706;
+        }
+
+        .letter-tile .right-join-dot {
+            position: absolute;
+            top: 4px;
+            right: 6px;
+            font-size: 0.68rem;
+            color: #0284c7;
+            font-weight: 700;
+        }
+
+        .join-badge {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #e0f2fe;
+            color: #0369a1;
+            direction: ltr;
+        }
+
+        .join-badge.four-way {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .letter-tile .main-char {
+            font-size: 2.1rem;
+            display: block;
+        }
+
+        .letter-tile .uly-hint {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: block;
+            margin-top: 2px;
+            direction: ltr;
+        }
+
+        .letter-tile.hide-uly .uly-hint {
+            visibility: hidden;
+        }
+
+        /* Letter Detail Card */
+        #detail-view {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            width: 100%;
+            margin-top: 22px;
+            box-shadow: var(--shadow-md);
+            display: none;
+        }
+
+        #detail-view.active {
+            display: block;
+        }
+
+        .detail-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 16px;
+        }
+
+        .detail-hero {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        #detail-char {
+            font-size: 4rem;
+            color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+            width: 96px;
+            height: 96px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .detail-meta {
+            text-align: right;
+        }
+
+        .detail-meta h2 {
+            margin: 0;
+            font-size: 1.5rem;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .detail-meta p {
+            margin: 4px 0 0;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            direction: ltr;
+            text-align: right;
+        }
+
+        .forms-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 18px 0;
+            background: var(--bg-primary);
+            padding: 14px;
+            border-radius: 14px;
+        }
+
+        .form-box {
+            text-align: center;
+            background: var(--bg-secondary);
+            padding: 10px 6px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+        }
+
+        .form-box h4 {
+            margin: 0 0 6px 0;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .form-box span {
+            white-space: nowrap;
+            line-height: 1.8;
+            font-size: 2rem;
+            display: block;
+        }
+
+        /* Vocabulary Examples Grid */
+        .examples-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin: 16px 0;
+        }
+
+        .example-card {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .example-word-uy {
+            font-size: 1.65rem;
+            color: var(--accent-primary);
+        }
+
+        .example-word-info {
+            text-align: left;
+            direction: ltr;
+        }
+
+        .example-word-info strong {
+            display: block;
+            font-size: 0.98rem;
+        }
+
+        .example-word-info span {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Interactive Handwriting / Tracing Pad */
+        .tracing-box {
+            margin-top: 18px;
+            background: var(--bg-primary);
+            border-radius: 14px;
+            padding: 14px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .tracing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .canvas-wrapper {
+            position: relative;
+            width: 100%;
+            height: 170px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            border: 2px dashed var(--border-color);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        #canvas-guide {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6.5rem;
+            color: var(--text-secondary);
+            opacity: 0.16;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        #trace-canvas {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: crosshair;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background: var(--accent-primary);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-accent-soft);
+        }
+
+        /* Moms & Kids Themes Grid */
+        .kids-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        .kid-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 14px 12px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            cursor: pointer;
+            transition: transform 0.18s, border-color 0.18s;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .kid-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .kid-emoji {
+            font-size: 2.5rem;
+            line-height: 1.2;
+            margin-bottom: 6px;
+        }
+
+        .kid-uy {
+            font-size: 1.55rem;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .kid-uly {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent-primary);
+            direction: ltr;
+        }
+
+        .kid-en {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            direction: ltr;
+            margin-top: 2px;
+        }
+
+        .kid-dialogue-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        .dialogue-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .dialogue-line {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 10px 12px;
+            border-right: 4px solid var(--accent-primary);
+        }
+
+        .dialogue-line.kid-role {
+            border-right-color: #d97706;
+        }
+
+        .role-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* Pronouns Section */
+        .pronouns-intro {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px 20px;
+            margin-bottom: 16px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .pronouns-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+            width: 100%;
+        }
+
+        .pronoun-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .pronoun-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        .pronoun-uy {
+            font-size: 2rem;
+            color: var(--accent-primary);
+        }
+
+        .pronoun-tag {
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: var(--bg-accent-soft);
+            color: var(--accent-primary);
+            padding: 4px 10px;
+            border-radius: 999px;
+            direction: ltr;
+        }
+
+        .pronoun-meaning {
+            direction: ltr;
+            text-align: left;
+        }
+
+        .pronoun-meaning strong {
+            font-size: 1.05rem;
+            display: block;
+        }
+
+        .pronoun-meaning span {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .pronoun-example {
+            background: var(--bg-primary);
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 0.95rem;
+        }
+
+        .pronoun-example .uy-sent {
+            font-size: 1.25rem;
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .pronoun-example .en-sent {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            direction: ltr;
+            display: block;
+            text-align: left;
+        }
+
+        /* Script Converter Section */
+        .converter-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 20px;
+            width: 100%;
+            box-shadow: var(--shadow-sm);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 100px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 12px;
+            font-size: 1.4rem;
+            resize: vertical;
+        }
+
+        .converted-outputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        .output-box {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            direction: ltr;
+            text-align: left;
+        }
+
+        .output-box label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .output-text {
+            font-size: 1.05rem;
+            font-weight: 600;
+            word-break: break-word;
+            min-height: 28px;
+        }
+
+        /* Quiz Container */
+        #quiz-container {
+            width: 100%;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 24px;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+        }
+
+        .quiz-stats {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg-primary);
+            padding: 10px 16px;
+            border-radius: 12px;
+            margin-bottom: 16px;
+            font-size: 0.9rem;
+            direction: ltr;
+        }
+
+        .quiz-mode-pills {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+            margin-bottom: 16px;
+        }
+
+        .quiz-mode-pills button {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 6px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .quiz-mode-pills button.active {
+            background: var(--accent-primary);
+            color: #ffffff;
+            border-color: var(--accent-primary);
+        }
+
+        #quiz-options {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .option-btn {
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 14px 26px;
+            border-radius: 14px;
+            font-size: 1.65rem;
+            cursor: pointer;
+            min-width: 105px;
+            transition: all 0.18s;
+        }
+
+        .option-btn:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-accent-soft);
+        }
+
+        .option-btn.correct {
+            background: #10b981;
+            color: #ffffff;
+            border-color: #10b981;
+        }
+
+        .option-btn.wrong {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+        }
+
+        @media (max-width: 600px) {
+            .forms-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            #detail-char {
+                width: 76px;
+                height: 76px;
+                font-size: 3.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Uyghur Elipbe Explorer</h1>
+        <p class="subtitle">Interactive Uyghur Alphabet, Moms &amp; Kids Curriculum, Native Pronouns &amp; Writing Lab</p>
+    </header>
+
+    <!-- Primary Navigation -->
+    <nav class="nav-tabs" aria-label="Main sections">
+        <button class="nav-tab active" onclick="switchSection('alphabet', this)">
+            <span class="uy-text">ئېلىپبە</span> (Alphabet)
+        </button>
+        <button class="nav-tab" onclick="switchSection('kids', this)">
+            <span class="uy-text">ئانا ۋە بالىلار</span> (Moms &amp; Kids)
+        </button>
+        <button class="nav-tab" onclick="switchSection('pronouns', this)">
+            <span class="uy-text">ئالماشلار</span> (Pronouns)
+        </button>
+        <button class="nav-tab" onclick="switchSection('converter', this)">
+            <span class="uy-text">يېزىق</span> (Converter)
+        </button>
+        <button class="nav-tab" onclick="switchSection('quiz', this)">
+            <span class="uy-text">مەشىق</span> (Quiz)
+        </button>
+    </nav>
+
+    <!-- Global Font & Hint Controls -->
+    <div class="controls-bar">
+        <div class="control-group">
+            <label for="font-select"><strong>Font:</strong></label>
+            <select id="font-select" onchange="changeUyghurFont(this.value)">
+                <option value="tuz-tom" selected>UKIJ Tuz Tom (Kid-Friendly Bold)</option>
+                <option value="qara">UKIJ Qara (Heavy Display)</option>
+                <option value="kufi">UKIJ Kufi (Rounded Geometric)</option>
+                <option value="nasq">UKIJ Nasq (Classic Book)</option>
+                <option value="basma">UKIJ Basma (Clean Print)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>
+                <input type="checkbox" id="uly-toggle" checked onchange="toggleULY(this.checked)"> Latin (ULY)
+            </label>
+        </div>
+
+        <div class="control-group">
+            <label>
+                <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> 0.75x Slow Audio
+            </label>
+        </div>
+    </div>
+
+    <!-- SECTION 1: ALPHABET & WRITING LAB -->
+    <section id="section-alphabet" class="view-section active">
+        <div class="filter-pills">
+            <button class="active uy-text" onclick="filterAlphabet('all', this)">ھەممىسى (All 32)</button>
+            <button class="uy-text" onclick="filterAlphabet('vowel', this)">سوزۇق تاۋۇش (8 Vowels)</button>
+            <button class="uy-text" onclick="filterAlphabet('consonant', this)">ئۈزۈك تاۋۇش (24 Consonants)</button>
+        </div>
+
+        <div id="alphabet-grid"></div>
+
+        <!-- Detailed Inspector + Tracing Pad -->
+        <div id="detail-view">
+            <div class="detail-header">
+                <div class="detail-hero">
+                    <span id="detail-char" class="uy-text"></span>
+                    <div class="detail-meta">
+                        <h2 id="detail-name"></h2>
+                        <p id="detail-ipa"></p>
+                        <span id="detail-join-flag" class="join-badge"></span>
+                    </div>
+                </div>
+                <div class="action-row" style="margin-top:0;">
+                    <button class="btn-primary" onclick="playLetterSound()">
+                        🔊 <span class="uy-text">ئاڭلاش</span> (Listen)
+                    </button>
+                </div>
+            </div>
+
+            <div class="forms-grid">
+                <div class="form-box"><h4>ئايرىم (Isolated)</h4><span id="form-iso" class="uy-text"></span></div>
+                <div class="form-box"><h4>باش (Initial)</h4><span id="form-init" class="uy-text"></span></div>
+                <div class="form-box"><h4>ئوتتۇرا (Medial)</h4><span id="form-med" class="uy-text"></span></div>
+                <div class="form-box"><h4>ئاخىر (Final)</h4><span id="form-fin" class="uy-text"></span></div>
+            </div>
+
+            <div id="detail-examples" class="examples-grid"></div>
+
+            <div class="tracing-box">
+                <div class="tracing-header">
+                    <strong><span class="uy-text">يېزىش مەشىقى</span> (Tracing Practice)</strong>
+                    <button class="btn-secondary" onclick="clearCanvas()">Clear</button>
+                </div>
+                <div class="canvas-wrapper">
+                    <div id="canvas-guide" class="uy-text"></div>
+                    <canvas id="trace-canvas"></canvas>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 2: MOMS & KIDS EVERYDAY HUB (ئانا ۋە بالىلار) -->
+    <section id="section-kids" class="view-section">
+        <div class="pronouns-intro">
+            <h2 class="uy-text" style="margin:0 0 6px; color:var(--accent-primary);">ئانا ۋە بالىلار تېمىلىرى — Moms &amp; Kids Learning Hub</h2>
+            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary); direction:ltr;">
+                Everyday family vocabulary, numbers, colors, animals, foods, and warm Mom &amp; Kid mini-dialogues inspired by <em>Ogen</em> &amp; <em>Terbiye</em> Book 1–2. Tap any card to listen!
+            </p>
+        </div>
+
+        <div class="filter-pills">
+            <button class="active uy-text" onclick="filterKidsTheme('family', this)">ئائىلە (Family)</button>
+            <button class="uy-text" onclick="filterKidsTheme('dialogues', this)">سۆھبەت (Mom &amp; Kid Talk)</button>
+            <button class="uy-text" onclick="filterKidsTheme('colors', this)">رەڭلەر (Colors)</button>
+            <button class="uy-text" onclick="filterKidsTheme('numbers', this)">سانلار (Numbers)</button>
+            <button class="uy-text" onclick="filterKidsTheme('animals', this)">ھايۋانلار (Animals)</button>
+            <button class="uy-text" onclick="filterKidsTheme('food', this)">يېمەكلىك (Food &amp; Fruit)</button>
+        </div>
+
+        <div id="kids-theme-container" style="width:100%;"></div>
+    </section>
+
+    <!-- SECTION 3: NATIVE PRONOUNS (ئالماشلار) -->
+    <section id="section-pronouns" class="view-section">
+        <div class="pronouns-intro">
+            <h2 class="uy-text" style="margin:0 0 6px; color:var(--accent-primary);">كىشىلىك ۋە كۆرسىتىش ئالماشلىرى — Native Uyghur Pronouns</h2>
+            <p style="margin:0; font-size:0.9rem; color:var(--text-secondary); direction:ltr;">
+                Uyghur distinguishes three politeness levels in the 2nd-person singular: informal <strong>سەن (sän)</strong>, polite <strong>سىز (siz)</strong>, and highly respectful/elder <strong>سىلى (sili)</strong>.
+            </p>
+        </div>
+
+        <div class="filter-pills">
+            <button class="active uy-text" onclick="filterPronouns('all', this)">ھەممىسى (All)</button>
+            <button class="uy-text" onclick="filterPronouns('personal', this)">كىشىلىك (Personal)</button>
+            <button class="uy-text" onclick="filterPronouns('demonstrative', this)">كۆرسىتىش (Demonstrative)</button>
+            <button class="uy-text" onclick="filterPronouns('interrogative', this)">سوئال (Question)</button>
+        </div>
+
+        <div class="pronouns-grid" id="pronouns-grid"></div>
+    </section>
+
+    <!-- SECTION 4: MULTI-SCRIPT CONVERTER (UEY -> ULY) -->
+    <section id="section-converter" class="view-section">
+        <div class="converter-card">
+            <h2 class="uy-text" style="margin:0 0 8px; color:var(--accent-primary);">ئۇيغۇر يېزىقى ئايلاندۇرغۇچ — ULY Transliterator</h2>
+            <p style="margin:0 0 12px; font-size:0.88rem; color:var(--text-secondary); direction:ltr;">
+                Type or paste Uyghur Arabic script (UEY) below to convert instantly into Uyghur Latin (ULY), or hear it spoken aloud.
+            </p>
+            <textarea id="uey-input" class="uy-text" placeholder="بۇ يەرگە ئۇيغۇرچە يېزىڭ... (مەسىلەن: ياخشىمۇسىز، مەن ئۇيغۇر تىلى ئۆگىنىۋاتىمەن)" oninput="convertScripts()">ياخشىمۇسىز! مەن ئۇيغۇر تىلى ئۆگىنىۋاتىمەن.</textarea>
+            <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-primary" onclick="speakCustomText()">🔊 <span class="uy-text">ئوقۇپ بېرىش</span> (Read Aloud)</button>
+                <button class="btn-secondary" onclick="copyConverted('uly-output')">Copy ULY</button>
+            </div>
+            <div class="converted-outputs">
+                <div class="output-box">
+                    <label>UYGHUR LATIN (ULY)</label>
+                    <div id="uly-output" class="output-text"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SECTION 5: PRACTICE QUIZ -->
+    <section id="section-quiz" class="view-section">
+        <div id="quiz-container">
+            <div class="quiz-stats">
+                <span>Score: <strong id="quiz-score">0</strong></span>
+                <span>Review Queue: <strong id="quiz-review-count">0</strong></span>
+                <span>Streak: <strong id="quiz-streak">0</strong> 🔥</span>
+            </div>
+
+            <div class="quiz-mode-pills">
+                <button class="active" onclick="setQuizMode('letter', this)">Letter → Latin</button>
+                <button onclick="setQuizMode('picture', this)">Picture Words</button>
+                <button onclick="setQuizMode('form', this)">Positional Form</button>
+                <button onclick="setQuizMode('pronoun', this)">Native Pronouns</button>
+            </div>
+
+            <h3 class="uy-text" style="margin:8px 0;">قىزىقارلىق مەشىق (Fun Practice)</h3>
+            <p id="quiz-question" style="font-size: 1.25rem; margin: 12px 0; direction: ltr;"></p>
+            <div id="quiz-options"></div>
+            <p id="quiz-feedback" style="margin-top: 16px; font-weight: 700; min-height: 24px;"></p>
+        </div>
+    </section>
+
+    <script>
+    // Complete 32-letter Uyghur Alphabet with verified vocabulary, IPA & right-joining flags
+    const ALPHABET = [
+        { id: 1, uey: "ئا", uly: "a", ipa: "/ɑ/", type: "vowel", rightJoinOnly: true, iso: "ئا", init: "ئا", med: "ـا / ـئا", fin: "ـا / ـئا",
+          words: [{ uy: "ئات", uly: "at", en: "horse", emoji: "🐎" }, { uy: "ئالما", uly: "alma", en: "apple", emoji: "🍎" }] },
+        { id: 2, uey: "ئە", uly: "ä", ipa: "/ɛ/", type: "vowel", rightJoinOnly: true, iso: "ئە", init: "ئە", med: "ـە / ـئە", fin: "ـە / ـئە",
+          words: [{ uy: "ئەل", uly: "äl", en: "people / country", emoji: "🌍" }, { uy: "ئەتىرگۈل", uly: "ätirgül", en: "rose", emoji: "🌹" }] },
+        { id: 3, uey: "ب", uly: "b", ipa: "/b/", type: "consonant", rightJoinOnly: false, iso: "ب", init: "بـ", med: "ـبـ", fin: "ـب",
+          words: [{ uy: "بالا", uly: "bala", en: "child", emoji: "🧒" }, { uy: "بېلىق", uly: "bëliq", en: "fish", emoji: "🐟" }] },
+        { id: 4, uey: "پ", uly: "p", ipa: "/p/", type: "consonant", rightJoinOnly: false, iso: "پ", init: "پـ", med: "ـپـ", fin: "ـپ",
+          words: [{ uy: "پىل", uly: "pil", en: "elephant", emoji: "🐘" }, { uy: "پالتا", uly: "palta", en: "axe", emoji: "🪓" }] },
+        { id: 5, uey: "ت", uly: "t", ipa: "/t/", type: "consonant", rightJoinOnly: false, iso: "ت", init: "تـ", med: "ـتـ", fin: "ـت",
+          words: [{ uy: "تاغ", uly: "tagh", en: "mountain", emoji: "🏔️" }, { uy: "تۆگە", uly: "tögä", en: "camel", emoji: "🐪" }] },
+        { id: 6, uey: "ج", uly: "j", ipa: "/dʒ/", type: "consonant", rightJoinOnly: false, iso: "ج", init: "جـ", med: "ـجـ", fin: "ـج",
+          words: [{ uy: "جام", uly: "jam", en: "bowl", emoji: "🥣" }, { uy: "جۈجە", uly: "jüjä", en: "chick", emoji: "🐥" }] },
+        { id: 7, uey: "چ", uly: "ch", ipa: "/tʃ/", type: "consonant", rightJoinOnly: false, iso: "چ", init: "چـ", med: "ـچـ", fin: "ـچ",
+          words: [{ uy: "چىراغ", uly: "chiragh", en: "lamp", emoji: "🪔" }, { uy: "چاي", uly: "chay", en: "tea", emoji: "🫖" }] },
+        { id: 8, uey: "خ", uly: "x", ipa: "/χ/", type: "consonant", rightJoinOnly: false, iso: "خ", init: "خـ", med: "ـخـ", fin: "ـخ",
+          words: [{ uy: "خەت", uly: "xät", en: "letter", emoji: "✉️" }, { uy: "خوراز", uly: "xoraz", en: "rooster", emoji: "🐓" }] },
+        { id: 9, uey: "د", uly: "d", ipa: "/d/", type: "consonant", rightJoinOnly: true, iso: "د", init: "د", med: "ـد", fin: "ـد",
+          words: [{ uy: "دادا", uly: "dada", en: "father", emoji: "👨" }, { uy: "دەريا", uly: "därya", en: "river", emoji: "🏞️" }] },
+        { id: 10, uey: "ر", uly: "r", ipa: "/r/", type: "consonant", rightJoinOnly: true, iso: "ر", init: "ر", med: "ـر", fin: "ـر",
+          words: [{ uy: "رەڭ", uly: "räng", en: "color", emoji: "🎨" }, { uy: "رەسىم", uly: "räsim", en: "picture", emoji: "🖼️" }] },
+        { id: 11, uey: "ز", uly: "z", ipa: "/z/", type: "consonant", rightJoinOnly: true, iso: "ز", init: "ز", med: "ـز", fin: "ـز",
+          words: [{ uy: "زېمىن", uly: "zëmin", en: "earth", emoji: "🌎" }, { uy: "زەيتۇن", uly: "zäytun", en: "olive", emoji: "🫒" }] },
+        { id: 12, uey: "ژ", uly: "zh", ipa: "/ʒ/", type: "consonant", rightJoinOnly: true, iso: "ژ", init: "ژ", med: "ـژ", fin: "ـژ",
+          words: [{ uy: "ژۇرنال", uly: "zhurnal", en: "magazine", emoji: "📰" }, { uy: "ئەجدىھا", uly: "äjdiha", en: "dragon", emoji: "🐉" }] },
+        { id: 13, uey: "س", uly: "s", ipa: "/s/", type: "consonant", rightJoinOnly: false, iso: "س", init: "سـ", med: "ـسـ", fin: "ـس",
+          words: [{ uy: "سۇ", uly: "su", en: "water", emoji: "💧" }, { uy: "سائەت", uly: "sa'ät", en: "clock / hour", emoji: "⏰" }] },
+        { id: 14, uey: "ش", uly: "sh", ipa: "/ʃ/", type: "consonant", rightJoinOnly: false, iso: "ش", init: "شـ", med: "ـشـ", fin: "ـش",
+          words: [{ uy: "شىر", uly: "shir", en: "lion", emoji: "🦁" }, { uy: "شاپتۇل", uly: "shaptul", en: "peach", emoji: "🍑" }] },
+        { id: 15, uey: "غ", uly: "gh", ipa: "/ʁ/", type: "consonant", rightJoinOnly: false, iso: "غ", init: "غـ", med: "ـغـ", fin: "ـغ",
+          words: [{ uy: "غاز", uly: "ghaz", en: "goose", emoji: "🪿" }, { uy: "غۇلجا", uly: "Ghulja", en: "Ghulja (city)", emoji: "🏙️" }] },
+        { id: 16, uey: "ف", uly: "f", ipa: "/f/", type: "consonant", rightJoinOnly: false, iso: "ف", init: "فـ", med: "ـفـ", fin: "ـف",
+          words: [{ uy: "فۇتبول", uly: "futbol", en: "football", emoji: "⚽" }, { uy: "فانۇس", uly: "fanus", en: "lantern", emoji: "🏮" }] },
+        { id: 17, uey: "ق", uly: "q", ipa: "/q/", type: "consonant", rightJoinOnly: false, iso: "ق", init: "قـ", med: "ـقـ", fin: "ـق",
+          words: [{ uy: "قۇش", uly: "qush", en: "bird", emoji: "🐦" }, { uy: "قەلەم", uly: "qäläm", en: "pen / pencil", emoji: "✏️" }] },
+        { id: 18, uey: "ك", uly: "k", ipa: "/k/", type: "consonant", rightJoinOnly: false, iso: "ك", init: "كـ", med: "ـكـ", fin: "ـك",
+          words: [{ uy: "كىتاب", uly: "kitab", en: "book", emoji: "📚" }, { uy: "كېپىنەك", uly: "këpinäk", en: "butterfly", emoji: "🦋" }] },
+        { id: 19, uey: "گ", uly: "g", ipa: "/ɡ/", type: "consonant", rightJoinOnly: false, iso: "گ", init: "گـ", med: "ـگـ", fin: "ـگ",
+          words: [{ uy: "گۈل", uly: "gül", en: "flower", emoji: "🌸" }, { uy: "گىلەم", uly: "giläm", en: "carpet", emoji: "🧶" }] },
+        { id: 20, uey: "ڭ", uly: "ng", ipa: "/ŋ/", type: "consonant", rightJoinOnly: false, iso: "ڭ", init: "ڭـ", med: "ـڭـ", fin: "ـڭ",
+          words: [{ uy: "ياڭاق", uly: "yangaq", en: "walnut", emoji: "🌰" }, { uy: "دېڭىز", uly: "dëngiz", en: "sea", emoji: "🌊" }] },
+        { id: 21, uey: "ل", uly: "l", ipa: "/l/", type: "consonant", rightJoinOnly: false, iso: "ل", init: "لـ", med: "ـلـ", fin: "ـل",
+          words: [{ uy: "لالە", uly: "lalä", en: "tulip", emoji: "🌷" }, { uy: "لاچىن", uly: "lachin", en: "falcon", emoji: "🦅" }] },
+        { id: 22, uey: "م", uly: "m", ipa: "/m/", type: "consonant", rightJoinOnly: false, iso: "م", init: "مـ", med: "ـمـ", fin: "ـم",
+          words: [{ uy: "ماشىنا", uly: "mashina", en: "car", emoji: "🚗" }, { uy: "مۈشۈك", uly: "müshük", en: "cat", emoji: "🐱" }] },
+        { id: 23, uey: "ن", uly: "n", ipa: "/n/", type: "consonant", rightJoinOnly: false, iso: "ن", init: "نـ", med: "ـنـ", fin: "ـن",
+          words: [{ uy: "نان", uly: "nan", en: "bread", emoji: "🫓" }, { uy: "نەشپۈت", uly: "näshpüt", en: "pear", emoji: "🍐" }] },
+        { id: 24, uey: "ھ", uly: "h", ipa: "/h/", type: "consonant", rightJoinOnly: false, iso: "ھ", init: "ھـ", med: "ـھـ", fin: "ـھ",
+          words: [{ uy: "ھاۋا", uly: "hawa", en: "air / weather", emoji: "🌤️" }, { uy: "ھەسەل", uly: "häsäl", en: "honey", emoji: "🍯" }] },
+        { id: 25, uey: "ئو", uly: "o", ipa: "/o/", type: "vowel", rightJoinOnly: true, iso: "ئو", init: "ئو", med: "ـو / ـئو", fin: "ـو / ـئو",
+          words: [{ uy: "ئوت", uly: "ot", en: "fire / grass", emoji: "🔥" }, { uy: "ئورمان", uly: "orman", en: "forest", emoji: "🌲" }] },
+        { id: 26, uey: "ئۇ", uly: "u", ipa: "/u/", type: "vowel", rightJoinOnly: true, iso: "ئۇ", init: "ئۇ", med: "ـۇ / ـئۇ", fin: "ـۇ / ـئۇ",
+          words: [{ uy: "ئۇزۇن", uly: "uzun", en: "long", emoji: "📏" }, { uy: "ئۇچقۇچ", uly: "uchquch", en: "airplane", emoji: "✈️" }] },
+        { id: 27, uey: "ئۆ", uly: "ö", ipa: "/ø/", type: "vowel", rightJoinOnly: true, iso: "ئۆ", init: "ئۆ", med: "ـۆ / ـئۆ", fin: "ـۆ / ـئۆ",
+          words: [{ uy: "ئۆي", uly: "öy", en: "house / home", emoji: "🏠" }, { uy: "ئۆردەك", uly: "ördäk", en: "duck", emoji: "🦆" }] },
+        { id: 28, uey: "ئۈ", uly: "ü", ipa: "/y/", type: "vowel", rightJoinOnly: true, iso: "ئۈ", init: "ئۈ", med: "ـۈ / ـئۈ", fin: "ـۈ / ـئۈ",
+          words: [{ uy: "ئۈزۈم", uly: "üzüm", en: "grape", emoji: "🍇" }, { uy: "ئۈچ", uly: "üch", en: "three", emoji: "3️⃣" }] },
+        { id: 29, uey: "ۋ", uly: "w", ipa: "/w~v/", type: "consonant", rightJoinOnly: true, iso: "ۋ", init: "ۋ", med: "ـۋ", fin: "ـۋ",
+          words: [{ uy: "ۋاقىت", uly: "waqit", en: "time", emoji: "⏳" }, { uy: "ۋەتەن", uly: "wätän", en: "homeland", emoji: "🏔️" }] },
+        { id: 30, uey: "ئې", uly: "ë", ipa: "/e/", type: "vowel", rightJoinOnly: false, iso: "ئې", init: "ئېـ", med: "ـېـ / ـئېـ", fin: "ـې / ـئې",
+          words: [{ uy: "ئېيىق", uly: "ëyiq", en: "bear", emoji: "🐻" }, { uy: "ئېغىر", uly: "ëghir", en: "heavy", emoji: "🏋️" }] },
+        { id: 31, uey: "ئى", uly: "i", ipa: "/i/", type: "vowel", rightJoinOnly: false, iso: "ئى", init: "ئىـ", med: "ـىـ / ـئىـ", fin: "ـى / ـئى",
+          words: [{ uy: "ئىت", uly: "it", en: "dog", emoji: "🐕" }, { uy: "ئىشىك", uly: "ishik", en: "door", emoji: "🚪" }] },
+        { id: 32, uey: "ي", uly: "y", ipa: "/j/", type: "consonant", rightJoinOnly: false, iso: "ي", init: "يـ", med: "ـيـ", fin: "ـي",
+          words: [{ uy: "يول", uly: "yol", en: "road / way", emoji: "🛣️" }, { uy: "يۇلتۇز", uly: "yultuz", en: "star", emoji: "⭐" }] }
+    ];
+
+    // Moms & Kids Curriculum Themes (Ogen & Terbiye Book 1-2)
+    const KIDS_THEMES = {
+        family: [
+            { emoji: "👩", uy: "ئانا / ئاپا", uly: "ana / apa", en: "Mom / Mother" },
+            { emoji: "👨", uy: "دادا", uly: "dada", en: "Dad / Father" },
+            { emoji: "🧒", uy: "بالا", uly: "bala", en: "Child / Kid" },
+            { emoji: "👵", uy: "موما", uly: "moma", en: "Grandma" },
+            { emoji: "👴", uy: "بوۋا", uly: "bowa", en: "Grandpa" },
+            { emoji: "👦", uy: "ئاكا", uly: "aka", en: "Older Brother" },
+            { emoji: "👧", uy: "ئاچا / ھەدە", uly: "acha / hädä", en: "Older Sister" },
+            { emoji: "👶", uy: "ئۇكا / سىڭىل", uly: "uka / singil", en: "Younger Sibling" }
+        ],
+        colors: [
+            { emoji: "🔴", uy: "قىزىل", uly: "qizil", en: "Red" },
+            { emoji: "🔵", uy: "كۆك", uly: "kök", en: "Blue" },
+            { emoji: "🟡", uy: "سېرىق", uly: "sëriq", en: "Yellow" },
+            { emoji: "🟢", uy: "يېشىل", uly: "yëshil", en: "Green" },
+            { emoji: "⚪", uy: "ئاق", uly: "aq", en: "White" },
+            { emoji: "⚫", uy: "قارا", uly: "qara", en: "Black" },
+            { emoji: "🟠", uy: "قىزغۇچ سېرىق", uly: "qizghuch sëriq", en: "Orange" },
+            { emoji: "🟣", uy: "بىنەپشە", uly: "binäpshä", en: "Purple" }
+        ],
+        numbers: [
+            { emoji: "1️⃣", uy: "بىر", uly: "bir", en: "One (1)" },
+            { emoji: "2️⃣", uy: "ئىككى", uly: "ikki", en: "Two (2)" },
+            { emoji: "3️⃣", uy: "ئۈچ", uly: "üch", en: "Three (3)" },
+            { emoji: "4️⃣", uy: "تۆت", uly: "töt", en: "Four (4)" },
+            { emoji: "5️⃣", uy: "بەش", uly: "bäsh", en: "Five (5)" },
+            { emoji: "6️⃣", uy: "ئالتە", uly: "altä", en: "Six (6)" },
+            { emoji: "7️⃣", uy: "يەتتە", uly: "yättä", en: "Seven (7)" },
+            { emoji: "8️⃣", uy: "سەككىز", uly: "säkkiz", en: "Eight (8)" },
+            { emoji: "9️⃣", uy: "توققۇز", uly: "toqquz", en: "Nine (9)" },
+            { emoji: "🔟", uy: "ئون", uly: "on", en: "Ten (10)" }
+        ],
+        animals: [
+            { emoji: "🐎", uy: "ئات", uly: "at", en: "Horse" },
+            { emoji: "🐑", uy: "قوي", uly: "qoy", en: "Sheep" },
+            { emoji: "🐱", uy: "مۈشۈك", uly: "müshük", en: "Cat" },
+            { emoji: "🐕", uy: "ئىت", uly: "it", en: "Dog" },
+            { emoji: "🐪", uy: "تۆگە", uly: "tögä", en: "Camel" },
+            { emoji: "🐦", uy: "قۇش", uly: "qush", en: "Bird" },
+            { emoji: "🐇", uy: "توشقان", uly: "toshqan", en: "Rabbit" },
+            { emoji: "🦋", uy: "كېپىنەك", uly: "këpinäk", en: "Butterfly" }
+        ],
+        food: [
+            { emoji: "🫓", uy: "نان", uly: "nan", en: "Naan Bread" },
+            { emoji: "🍎", uy: "ئالما", uly: "alma", en: "Apple" },
+            { emoji: "🍇", uy: "ئۈزۈم", uly: "üzüm", en: "Grapes" },
+            { emoji: "🍉", uy: "تاۋۇز", uly: "tawuz", en: "Watermelon" },
+            { emoji: "🍈", uy: "قوغۇن", uly: "qoghun", en: "Hami Melon" },
+            { emoji: "🥛", uy: "سۈت", uly: "süt", en: "Milk" },
+            { emoji: "🫖", uy: "چاي", uly: "chay", en: "Tea" },
+            { emoji: "🍯", uy: "ھەسەل", uly: "häsäl", en: "Honey" }
+        ],
+        dialogues: [
+            {
+                title: "Morning Greeting — ئەتىگەنلىك سالام",
+                momUy: "خەيرلىك ئەتىگەن، قوزام! ياخشى ئۇخلىدىڭىزمۇ؟",
+                momUly: "Xäyrlik ätigän, qozam! Yaxshi uxlidingizmu?",
+                momEn: "Good morning, my little lamb! Did you sleep well?",
+                kidUy: "خەيرلىك ئەتىگەن، ئاپا! ناھايىتى ياخشى ئۇخلىدىم.",
+                kidUly: "Xäyrlik ätigän, apa! Nahayiti yaxshi uxlidim.",
+                kidEn: "Good morning, Mom! I slept very well."
+            },
+            {
+                title: "At the Table — تاماق ۋاقتىدا",
+                momUy: "نان ۋە ئىسسىق سۈت ئىچىڭ، بالام.",
+                momUly: "Nan wä issiq süt iching, balam.",
+                momEn: "Have some naan and warm milk, my child.",
+                kidUy: "رەھمەت، ئاپا! ناھايىتى تەملىك ئىكەن.",
+                kidUly: "Rähmät, apa! Nahayiti tämlik ikän.",
+                kidEn: "Thank you, Mom! It is very delicious."
+            },
+            {
+                title: "Learning Uyghur — ئۇيغۇرچە ئۆگىنىش",
+                momUy: "بۈگۈن قايسى ھەرپنى ئۆگەندىڭىز؟",
+                momUly: "Bügün qaysi härpni ögändingiz?",
+                momEn: "Which letter did you learn today?",
+                kidUy: "بىز «ئا» بىلەن «ئالما» سۆزىنى ئۆگەندۇق!",
+                kidUly: "Biz 'A' bilän 'alma' sözini ögänduq!",
+                kidEn: "We learned 'A' and the word 'alma' (apple)!"
+            },
+            {
+                title: "Love & Bedtime — كەچلىك تىلەك",
+                momUy: "مەن سىزنى ناھايىتى ياخشى كۆرىمەن، شېرىن چۈش كۆرۈڭ!",
+                momUly: "Män sizni nahayiti yaxshi körimän, shërin chüsh körüng!",
+                momEn: "I love you very much, sweet dreams!",
+                kidUy: "مەنمۇ سىزنى ياخشى كۆرىمەن، ئاپا! خەيرلىك كەچ!",
+                kidUly: "Mänmu sizni yaxshi körimän, apa! Xäyrlik käch!",
+                kidEn: "I love you too, Mom! Good night!"
+            }
+        ]
+    };
+
+    // Native Uyghur Pronouns Dataset
+    const PRONOUNS = [
+        { category: "personal", uy: "مەن", uly: "män", tag: "1st Singular", en: "I", note: "Used for self-reference", exUy: "مەن ئوقۇغۇچى.", exUly: "Män oqughuchi.", exEn: "I am a student." },
+        { category: "personal", uy: "سەن", uly: "sän", tag: "2nd Singular (Informal)", en: "You (casual)", note: "For close friends, children, or younger siblings", exUy: "سەن نەگە بارىسەن؟", exUly: "Sän nägä barisän?", exEn: "Where are you going?" },
+        { category: "personal", uy: "سىز", uly: "siz", tag: "2nd Singular (Polite)", en: "You (polite)", note: "Standard respectful form for adults & strangers", exUy: "سىز ياخشىمۇسىز؟", exUly: "Siz yaxshimusiz?", exEn: "How are you?" },
+        { category: "personal", uy: "سىلى", uly: "sili", tag: "2nd Singular (Honorific)", en: "You (highly respectful)", note: "Traditional honorific used for elders, parents & teachers", exUy: "سىلى قاچان كەلدىلا؟", exUly: "Sili qachan käldila?", exEn: "When did you arrive? (honorific)" },
+        { category: "personal", uy: "ئۇ", uly: "u", tag: "3rd Singular", en: "He / She / It", note: "Gender-neutral third-person pronoun", exUy: "ئۇ كىتاب ئوقۇۋاتىدۇ.", exUly: "U kitab oquwatidu.", exEn: "He/She is reading a book." },
+        { category: "personal", uy: "بىز", uly: "biz", tag: "1st Plural", en: "We", note: "First-person plural", exUy: "بىز ئۇيغۇر تىلى ئۆگىنىمىز.", exUly: "Biz Uyghur tili öginimiz.", exEn: "We are learning Uyghur." },
+        { category: "personal", uy: "سىلەر", uly: "silär", tag: "2nd Plural", en: "You (all)", note: "Plural 'you' (also سىزلەر sizlär in formal speech)", exUy: "سىلەر قەيەردىن كەلدىڭلار؟", exUly: "Silär qäyärdin käldinglar?", exEn: "Where did you all come from?" },
+        { category: "personal", uy: "ئۇلار", uly: "ular", tag: "3rd Plural", en: "They", note: "Third-person plural", exUy: "ئۇلار باغچىدا ئويناۋاتىدۇ.", exUly: "Ular baghchida oynawatidu.", exEn: "They are playing in the garden." },
+        { category: "demonstrative", uy: "بۇ", uly: "bu", tag: "Demonstrative (Near)", en: "This", note: "Points to something close to the speaker", exUy: "بۇ مېنىڭ ئۆيۈم.", exUly: "Bu mëning öyüm.", exEn: "This is my house." },
+        { category: "demonstrative", uy: "شۇ", uly: "shu", tag: "Demonstrative (Medial)", en: "That (referenced)", note: "Points to something already mentioned or near listener", exUy: "شۇ كۈنى ھاۋا ئىللىق ئىدى.", exUly: "Shu küni hawa illiq idi.", exEn: "That day the weather was warm." },
+        { category: "interrogative", uy: "كىم", uly: "kim", tag: "Interrogative", en: "Who", note: "Used for people", exUy: "ئۇ كىم؟", exUly: "U kim?", exEn: "Who is that?" },
+        { category: "interrogative", uy: "نېمە", uly: "nëmä", tag: "Interrogative", en: "What", note: "Used for objects and concepts", exUy: "بۇ نېمە؟", exUly: "Bu nëmä?", exEn: "What is this?" }
+    ];
+
+    let currentLetter = ALPHABET[0];
+    let isSlow = false;
+    let currentFilter = 'all';
+    let quizMode = 'letter';
+    let quizScore = 0;
+    let quizStreak = 0;
+    let spacedReviewQueue = [];
+
+    // Navigation between major views
+    function switchSection(sectionId, btn) {
+        document.querySelectorAll('.view-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+        document.getElementById(`section-${sectionId}`).classList.add('active');
+        if (btn) btn.classList.add('active');
+        if (sectionId === 'alphabet') resizeCanvas();
+    }
+
+    // Font Switcher
+    function changeUyghurFont(styleKey) {
+        const root = document.documentElement;
+        const map = {
+            'tuz-tom': ["'UKIJ Tuz Tom', 'Noto Sans Arabic', sans-serif", "700"],
+            'qara':    ["'UKIJ Qara', 'Noto Sans Arabic', sans-serif", "700"],
+            'kufi':    ["'UKIJ Kufi', 'Noto Sans Arabic', sans-serif", "600"],
+            'nasq':    ["'UKIJ Nasq', 'Noto Sans Arabic', serif", "400"],
+            'basma':   ["'UKIJ Basma', 'Noto Sans Arabic', sans-serif", "400"]
+        };
+        const chosen = map[styleKey] || map['tuz-tom'];
+        root.style.setProperty('--uyghur-font', chosen[0]);
+        root.style.setProperty('--uyghur-weight', chosen[1]);
+    }
+
+    // Render Alphabet Grid
+    function renderAlphabet(filter = 'all') {
+        currentFilter = filter;
+        const grid = document.getElementById('alphabet-grid');
+        grid.innerHTML = '';
+        const showUly = document.getElementById('uly-toggle').checked;
+
+        ALPHABET.forEach(item => {
+            if (filter !== 'all' && item.type !== filter) return;
+
+            const tile = document.createElement('div');
+            tile.className = `letter-tile ${item.type === 'vowel' ? 'is-vowel' : ''} ${showUly ? '' : 'hide-uly'} ${currentLetter && currentLetter.id === item.id ? 'selected' : ''}`;
+            tile.onclick = () => selectLetter(item);
+
+            tile.innerHTML = `
+                <span class="badge-type" title="${item.type}"></span>
+                ${item.rightJoinOnly ? '<span class="right-join-dot" title="Right-joining only">⇢</span>' : ''}
+                <span class="main-char uy-text">${item.uey}</span>
+                <span class="uly-hint">${item.uly}</span>
+            `;
+            grid.appendChild(tile);
+        });
+    }
+
+    function filterAlphabet(type, btn) {
+        document.querySelectorAll('#section-alphabet .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderAlphabet(type);
+    }
+
+    // Select a Letter & Populate Detail View
+    function selectLetter(item, shouldScroll = true) {
+        currentLetter = item;
+        renderAlphabet(currentFilter);
+
+        const detailView = document.getElementById('detail-view');
+        detailView.classList.add('active');
+
+        document.getElementById('detail-char').textContent = item.uey;
+        document.getElementById('detail-name').textContent = `ULY: "${item.uly}"`;
+        document.getElementById('detail-ipa').textContent = `IPA: ${item.ipa}  •  ${item.type === 'vowel' ? 'سوزۇق تاۋۇش (Vowel)' : 'ئۈزۈك تاۋۇش (Consonant)'}`;
+        if (item.uey === 'ڭ') document.getElementById('detail-ipa').textContent += '  •  No word starts with this letter';
+
+        const joinFlag = document.getElementById('detail-join-flag');
+        joinFlag.textContent = item.rightJoinOnly ? '⇢ ئوڭدىنلا ئۇلىنىدۇ (Right-Joining Only)' : '↔ تۆت شەكىللىك (4-Way Connecting)';
+        joinFlag.classList.toggle('four-way', !item.rightJoinOnly);
+
+        document.getElementById('form-iso').textContent = item.iso;
+        document.getElementById('form-init').textContent = item.init;
+        document.getElementById('form-med').textContent = item.med;
+        document.getElementById('form-fin').textContent = item.fin;
+
+        const examplesContainer = document.getElementById('detail-examples');
+        examplesContainer.innerHTML = '';
+        item.words.forEach(w => {
+            const card = document.createElement('div');
+            card.className = 'example-card';
+            card.innerHTML = `
+                <span class="example-word-uy uy-text">${w.emoji || ''} ${w.uy}</span>
+                <div class="example-word-info">
+                    <strong>${w.uly}</strong>
+                    <span>${w.en}</span>
+                </div>
+                <button class="btn-secondary" style="padding:6px 10px;" onclick="playHybridAudio('./audio/examples/${audioName(w.uly)}.mp3', '${w.uly.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+            `;
+            examplesContainer.appendChild(card);
+        });
+
+        // Update tracing guide & reset canvas
+        document.getElementById('canvas-guide').textContent = item.uey;
+        resizeCanvas();
+        clearCanvas();
+
+        if (shouldScroll) {
+            detailView.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    function toggleULY(show) {
+        document.querySelectorAll('.letter-tile').forEach(tile => {
+            tile.classList.toggle('hide-uly', !show);
+        });
+    }
+
+    function toggleSpeed(slow) {
+        isSlow = slow;
+    }
+
+    // MP3 file name for a ULY string; keeps a/ä, e/ë, o/ö and u/ü distinct
+    function audioName(uly) {
+        const map = { 'ä': 'ae', 'ë': 'ee', 'ö': 'oe', 'ü': 'ue' };
+        return uly.toLowerCase().replace(/[äëöü]/g, c => map[c]).replace(/[^a-z]/g, '');
+    }
+
+    // Hybrid Audio Pipeline: checks ./audio/letters/{uly}.mp3 or ./audio/examples/{word}.mp3 first, falls back to phonetic TTS
+    // One shared player, so rapid taps never overlap
+    const player = new Audio();
+    let playRequest = 0;
+
+    function playHybridAudio(mp3Path, fallbackUly) {
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+        player.src = mp3Path;
+        player.playbackRate = isSlow ? 0.75 : 1.0;
+        player.play().catch(() => {
+            // Speak only if no newer tap has replaced this one
+            if (request === playRequest) speakUyghurPhrase(fallbackUly);
+        });
+    }
+
+    function playLetterSound() {
+        if (!currentLetter) return;
+        playHybridAudio(`./audio/letters/${audioName(currentLetter.uly)}.mp3`, currentLetter.words[0].uly);
+    }
+
+    function speakUyghurPhrase(ulyText) {
+        const request = ++playRequest;
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+        player.pause();
+        player.src = `./audio/phrases/${audioName(ulyText)}.mp3`;
+        player.playbackRate = isSlow ? 0.75 : 1.0;
+        player.play().catch(() => {
+            if (request === playRequest) browserSpeak(ulyText);
+        });
+    }
+
+    function browserSpeak(ulyText) {
+        if (!('speechSynthesis' in window)) return;
+        player.pause();
+        window.speechSynthesis.cancel();
+
+        // Map ULY phonetics to closest Turkic phonetic pronunciation for clear speech synthesis
+        const phonetic = ulyText
+            .replace(/ä/g, 'e')
+            .replace(/ë/g, 'e')
+            .replace(/gh/g, 'ğ')
+            .replace(/sh/g, 'ş')
+            .replace(/ch/g, 'ç')
+            .replace(/zh/g, 'j')
+            .replace(/q/g, 'k')
+            .replace(/x/g, 'h');
+
+        const utterance = new SpeechSynthesisUtterance(phonetic);
+        utterance.lang = 'tr-TR';
+        utterance.rate = isSlow ? 0.65 : 0.92;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function speakCustomText() {
+        convertScripts();
+        const ulyText = document.getElementById('uly-output').textContent;
+        if (ulyText.trim()) speakUyghurPhrase(ulyText);
+    }
+
+    // Render Moms & Kids Themes
+    function renderKidsTheme(themeKey = 'family') {
+        const container = document.getElementById('kids-theme-container');
+        container.innerHTML = '';
+
+        if (themeKey === 'dialogues') {
+            const list = document.createElement('div');
+            list.className = 'kid-dialogue-list';
+            KIDS_THEMES.dialogues.forEach(d => {
+                const card = document.createElement('div');
+                card.className = 'dialogue-card';
+                card.innerHTML = `
+                    <strong style="font-size:0.95rem; color:var(--accent-primary); direction:ltr; text-align:left;">${d.title}</strong>
+                    <div class="dialogue-line">
+                        <span class="role-label">👩 ئاپا (Mom)</span>
+                        <div class="uy-text" style="font-size:1.25rem; margin-bottom:2px;">${d.momUy}</div>
+                        <div style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:left;">${d.momUly} — <em>${d.momEn}</em></div>
+                        <button class="btn-secondary" style="margin-top:6px; padding:4px 10px; font-size:0.8rem;" onclick="speakUyghurPhrase('${d.momUly.replace(/'/g, "\\'")}')">🔊 Mom</button>
+                    </div>
+                    <div class="dialogue-line kid-role">
+                        <span class="role-label">🧒 بالا (Kid)</span>
+                        <div class="uy-text" style="font-size:1.25rem; margin-bottom:2px;">${d.kidUy}</div>
+                        <div style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:left;">${d.kidUly} — <em>${d.kidEn}</em></div>
+                        <button class="btn-secondary" style="margin-top:6px; padding:4px 10px; font-size:0.8rem;" onclick="speakUyghurPhrase('${d.kidUly.replace(/'/g, "\\'")}')">🔊 Kid</button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+            container.appendChild(list);
+            return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'kids-grid';
+        (KIDS_THEMES[themeKey] || KIDS_THEMES.family).forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'kid-card';
+            const slug = audioName(item.uly.split('/')[0]);
+            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly.split('/')[0].trim());
+            card.innerHTML = `
+                <div class="kid-emoji">${item.emoji}</div>
+                <div class="kid-uy uy-text">${item.uy}</div>
+                <div class="kid-uly">${item.uly}</div>
+                <div class="kid-en">${item.en}</div>
+            `;
+            grid.appendChild(card);
+        });
+        container.appendChild(grid);
+    }
+
+    function filterKidsTheme(themeKey, btn) {
+        document.querySelectorAll('#section-kids .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderKidsTheme(themeKey);
+    }
+
+    // Handwriting / Tracing Canvas Logic
+    const canvas = document.getElementById('trace-canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+
+    function resizeCanvas() {
+        const wrapper = canvas.parentElement;
+        if (!wrapper) return;
+        const rect = wrapper.getBoundingClientRect();
+        if (rect.width === 0) return;
+        canvas.width = rect.width;
+        canvas.height = rect.height;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = '#007A5E';
+    }
+
+    function clearCanvas() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+        };
+    }
+
+    function startDraw(e) {
+        isDrawing = true;
+        const { x, y } = getCanvasCoords(e);
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+    }
+
+    function moveDraw(e) {
+        if (!isDrawing) return;
+        if (e.cancelable) e.preventDefault();
+        const { x, y } = getCanvasCoords(e);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+    }
+
+    function endDraw() {
+        isDrawing = false;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+
+    canvas.addEventListener('touchstart', startDraw, { passive: true });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    canvas.addEventListener('touchend', endDraw);
+    window.addEventListener('resize', resizeCanvas);
+
+    // Render Native Pronouns
+    function renderPronouns(cat = 'all') {
+        const grid = document.getElementById('pronouns-grid');
+        grid.innerHTML = '';
+
+        PRONOUNS.forEach(p => {
+            if (cat !== 'all' && p.category !== cat) return;
+            const card = document.createElement('div');
+            card.className = 'pronoun-card';
+            card.innerHTML = `
+                <div>
+                    <div class="pronoun-top">
+                        <span class="pronoun-uy uy-text">${p.uy}</span>
+                        <span class="pronoun-tag">${p.tag}</span>
+                    </div>
+                    <div class="pronoun-meaning" style="margin-top:8px;">
+                        <strong>${p.uly} — "${p.en}"</strong>
+                        <span>${p.note}</span>
+                    </div>
+                </div>
+                <div class="pronoun-example">
+                    <span class="uy-sent uy-text">${p.exUy}</span>
+                    <span class="en-sent"><strong>${p.exUly}</strong> • ${p.exEn}</span>
+                    <button class="btn-secondary" style="margin-top:8px; width:100%;" onclick="speakUyghurPhrase('${p.exUly.replace(/'/g, "\\'")}')">🔊 Listen Example</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function filterPronouns(cat, btn) {
+        document.querySelectorAll('#section-pronouns .filter-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        renderPronouns(cat);
+    }
+
+    // UEY -> ULY Transliteration Engine
+    function convertScripts() {
+        const input = document.getElementById('uey-input').value;
+        const ulyMap = {
+            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
+            'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
+            'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+        };
+        // Strip word-initial hamza (ئ) before vowels, use apostrophe mid-word if needed
+        const cleaned = input.replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+
+        let uly = '';
+        for (const ch of cleaned) {
+            uly += ulyMap[ch] !== undefined ? ulyMap[ch] : ch;
+        }
+
+        document.getElementById('uly-output').textContent = uly;
+    }
+
+    function copyConverted(elementId) {
+        const text = document.getElementById(elementId).textContent;
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+    }
+
+    // Multi-mode Interactive Quiz with Spaced Repetition
+    function setQuizMode(mode, btn) {
+        quizMode = mode;
+        spacedReviewQueue = [];
+        document.getElementById('quiz-review-count').textContent = '0';
+        document.querySelectorAll('.quiz-mode-pills button').forEach(b => b.classList.remove('active'));
+        if (btn) btn.classList.add('active');
+        startQuiz();
+    }
+
+    function startQuiz() {
+        const questionEl = document.getElementById('quiz-question');
+        const optionsEl = document.getElementById('quiz-options');
+        const feedbackEl = document.getElementById('quiz-feedback');
+        optionsEl.innerHTML = '';
+        feedbackEl.textContent = '';
+
+        let correctItem, choices = [];
+
+        // Check if any missed item is due for spaced-repetition review
+        let dueItem = null;
+        for (let i = 0; i < spacedReviewQueue.length; i++) {
+            spacedReviewQueue[i].delay -= 1;
+            if (spacedReviewQueue[i].delay <= 0 && !dueItem) {
+                dueItem = spacedReviewQueue.splice(i, 1)[0].item;
+                i--;
+            }
+        }
+        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
+
+        if (quizMode === 'pronoun') {
+            correctItem = dueItem || PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+            questionEl.innerHTML = `Which Uyghur pronoun means <strong>"${correctItem.en}"</strong>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else if (quizMode === 'picture') {
+            const allKidWords = [
+                ...KIDS_THEMES.family,
+                ...KIDS_THEMES.colors,
+                ...KIDS_THEMES.animals,
+                ...KIDS_THEMES.food
+            ];
+            correctItem = dueItem || allKidWords[Math.floor(Math.random() * allKidWords.length)];
+            questionEl.innerHTML = `<div style="font-size:3rem; margin-bottom:4px;">${correctItem.emoji}</div>Which Uyghur word is <strong>"${correctItem.en}"</strong>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = allKidWords[Math.floor(Math.random() * allKidWords.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else if (quizMode === 'form') {
+            const connectables = ALPHABET.filter(l => l.med !== l.iso);
+            correctItem = dueItem || connectables[Math.floor(Math.random() * connectables.length)];
+            questionEl.innerHTML = `Which letter has the medial form <span class="uy-text" style="font-size:2rem; color:var(--accent-primary);">${correctItem.med}</span>?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        } else {
+            correctItem = dueItem || ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+            questionEl.innerHTML = `Which Uyghur letter corresponds to <strong>"${correctItem.uly}"</strong> (${correctItem.ipa})?`;
+            choices = [correctItem];
+            while (choices.length < 3) {
+                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+                if (!choices.includes(rand)) choices.push(rand);
+            }
+        }
+
+        choices.sort(() => Math.random() - 0.5);
+
+        choices.forEach(c => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn uy-text';
+            btn.textContent = (quizMode === 'pronoun' || quizMode === 'picture') ? c.uy : c.uey;
+            btn.onclick = () => {
+                const isRight = c === correctItem;
+                if (isRight) {
+                    btn.classList.add('correct');
+                    quizScore += 10;
+                    quizStreak += 1;
+                    feedbackEl.textContent = "توغرا! ناھايىتى ياخشى! (Correct!)";
+                    const spoken = (quizMode === 'pronoun' || quizMode === 'picture') ? c.uly.split('/')[0].trim() : c.words[0].uly;
+                    speakUyghurPhrase(spoken);
+                    setTimeout(startQuiz, 1200);
+                } else {
+                    btn.classList.add('wrong');
+                    quizStreak = 0;
+                    // Resurface missed item 2 questions later until mastered
+                    if (!spacedReviewQueue.some(q => q.item === correctItem)) {
+                        spacedReviewQueue.push({ item: correctItem, delay: 2 });
+                        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
+                    }
+                    feedbackEl.textContent = "قايتا سىناپ بېقىڭ (Try Again — we'll review this soon!)";
+                }
+                document.getElementById('quiz-score').textContent = quizScore;
+                document.getElementById('quiz-streak').textContent = quizStreak;
+            };
+            optionsEl.appendChild(btn);
+        });
+    }
+
+    // Initialize App on Load
+    window.onload = function () {
+        renderAlphabet();
+        selectLetter(ALPHABET[0], false);
+        renderKidsTheme('family');
+        renderPronouns();
+        convertScripts();
+        startQuiz();
+    };
+</script>
+</body>
+</html>
