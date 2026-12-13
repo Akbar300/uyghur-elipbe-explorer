@@ -568,11 +568,38 @@
         }
 
         .brand-block h1 {
-            font-size: 1.18rem;
+            font-size: 1.12rem;
             color: var(--accent-primary);
             margin: 0;
             letter-spacing: -0.02em;
             white-space: nowrap;
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .brand-uy {
+            font-size: 1.24rem;
+            color: var(--accent-primary);
+            font-weight: 700;
+        }
+
+        .brand-sep {
+            color: var(--accent-secondary);
+            font-weight: 700;
+            opacity: 0.7;
+        }
+
+        .brand-en {
+            font-size: 0.98rem;
+            color: var(--text-secondary);
+            font-weight: 700;
+        }
+
+        @media (max-width: 480px) {
+            .brand-sep, .brand-en {
+                display: none;
+            }
         }
 
         .brand-sub {
@@ -644,9 +671,25 @@
             display: flex;
         }
 
-        /* Mobile Letter Detail Popup Modal (< 860px; tablets >= 860px use side-by-side split) */
+        /* Close Detail button (Desktop: returns to full 32-letter grid; Mobile: closes modal) */
         .mobile-detail-close {
-            display: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--bg-accent-soft);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 5px 11px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.14s, background 0.14s;
+        }
+
+        .mobile-detail-close:hover {
+            border-color: var(--accent-primary);
+            background: var(--bg-secondary);
         }
 
         @media (max-width: 859px) {
@@ -772,7 +815,7 @@
             border-color: var(--accent-primary);
         }
 
-        /* Desktop & Tablet Split Workspace for Alphabet */
+        /* Alphabet Workspace: Full-width 32-letter grid first; switches to split view when a letter is clicked */
         .alphabet-workspace {
             display: grid;
             grid-template-columns: 1fr;
@@ -781,21 +824,180 @@
             align-items: start;
         }
 
+        .alphabet-intro-hint {
+            text-align: center;
+            font-size: 0.86rem;
+            color: var(--text-secondary);
+            margin: 0 0 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .alphabet-workspace.detail-open .alphabet-intro-hint {
+            display: none;
+        }
+
         @media (min-width: 860px) {
-            .alphabet-workspace {
-                grid-template-columns: 310px minmax(0, 1fr);
+            #section-alphabet.detail-open .heritage-hero {
+                display: none;
+            }
+            .alphabet-workspace.detail-open {
+                grid-template-columns: 295px minmax(0, 1fr);
+                gap: 12px;
+            }
+            .alphabet-workspace:not(.detail-open) .alphabet-sidebar {
+                padding: 16px 20px;
+            }
+            .alphabet-workspace:not(.detail-open) #alphabet-grid {
+                grid-template-columns: repeat(8, 1fr);
+                gap: 10px;
+            }
+            .alphabet-workspace:not(.detail-open) .letter-tile {
+                padding: 12px 6px 10px;
+                border-radius: 14px;
+            }
+            .alphabet-workspace:not(.detail-open) .letter-tile .main-char {
+                font-size: 2.3rem;
+                line-height: 1.35;
+            }
+            .alphabet-workspace.detail-open .alphabet-sidebar {
+                padding: 9px 10px;
+            }
+            .alphabet-workspace.detail-open #alphabet-grid {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 5px;
+            }
+            .alphabet-workspace.detail-open .letter-tile {
+                padding: 3px 2px 3px;
+                border-radius: 10px;
+            }
+            .alphabet-workspace.detail-open .letter-tile .main-char {
+                font-size: 1.4rem;
+                line-height: 1.25;
+            }
+            .alphabet-workspace.detail-open .letter-tile .uly-hint {
+                font-size: 0.68rem;
+            }
+            .alphabet-workspace.detail-open .filter-pills {
+                margin-bottom: 6px;
+                gap: 4px;
+            }
+            .alphabet-workspace.detail-open .filter-pills button {
+                padding: 3px 8px;
+                font-size: 0.78rem;
+            }
+            .alphabet-workspace.detail-open .progress-strip {
+                margin-bottom: 6px;
+            }
+            /* Compact whole-page fit for Detail Panel on Desktop (zero scrolling, sentences visible!) */
+            .alphabet-workspace.detail-open #detail-view {
+                padding: 11px 14px;
+            }
+            .alphabet-workspace.detail-open .detail-header {
+                padding-bottom: 8px;
+                gap: 8px;
+            }
+            .alphabet-workspace.detail-open #detail-char {
+                width: 74px;
+                height: 74px;
+                font-size: 3.3rem;
+                border-radius: 16px;
+            }
+            .alphabet-workspace.detail-open .detail-meta h2 {
+                font-size: 1.3rem;
+            }
+            .alphabet-workspace.detail-open .detail-meta p {
+                font-size: 0.84rem;
+                margin-top: 2px;
+            }
+            .alphabet-workspace.detail-open .forms-grid {
+                margin: 8px 0;
+                padding: 6px;
+                gap: 6px;
+            }
+            .alphabet-workspace.detail-open .form-box {
+                padding: 4px 5px;
+            }
+            .alphabet-workspace.detail-open .form-box h4 {
+                font-size: 0.72rem;
+                margin-bottom: 1px;
+            }
+            .alphabet-workspace.detail-open .form-box span {
+                font-size: 1.9rem;
+                line-height: 1.3;
+            }
+            .alphabet-workspace.detail-open .detail-lower-grid {
+                margin-top: 8px;
+                gap: 10px;
+                grid-template-columns: 1.4fr 0.8fr;
+            }
+            .alphabet-workspace.detail-open .word-practice-panel {
+                padding: 8px 10px;
+                gap: 6px;
+            }
+            .alphabet-workspace.detail-open .examples-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 6px;
+            }
+            .alphabet-workspace.detail-open .example-card {
+                padding: 6px 9px;
+            }
+            .alphabet-workspace.detail-open .example-word-uy {
+                font-size: 1.42rem;
+                line-height: 1.32;
+            }
+            .alphabet-workspace.detail-open .example-word-info strong {
+                font-size: 0.84rem;
+            }
+            .alphabet-workspace.detail-open .example-word-info span {
+                font-size: 0.74rem;
+            }
+            .alphabet-workspace.detail-open .tracing-box {
+                padding: 8px 10px;
+            }
+            .alphabet-workspace.detail-open .tracing-header {
+                margin-bottom: 5px;
+                font-size: 0.82rem;
+            }
+            .alphabet-workspace.detail-open .canvas-wrapper {
+                min-height: 140px;
+            }
+            .alphabet-workspace.detail-open #canvas-guide {
+                font-size: 6.2rem;
+            }
+            .alphabet-workspace.detail-open .letter-sentences-panel {
+                margin-top: 8px;
+                padding: 8px 10px;
+            }
+            .alphabet-workspace.detail-open .letter-sentences-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+                margin-top: 5px;
+            }
+            .alphabet-workspace.detail-open .sentence-card {
+                padding: 6px 10px;
+            }
+            .alphabet-workspace.detail-open .sentence-uy {
+                font-size: 1.2rem;
+                line-height: 1.38;
+            }
+            .alphabet-workspace.detail-open .sentence-meta {
+                font-size: 0.75rem;
             }
         }
 
         @media (min-width: 1120px) {
-            .alphabet-workspace {
-                grid-template-columns: 370px minmax(0, 1fr);
+            .alphabet-workspace.detail-open {
+                grid-template-columns: 330px minmax(0, 1fr);
             }
         }
 
         @media (min-width: 1320px) {
-            .alphabet-workspace {
-                grid-template-columns: 400px minmax(0, 1fr);
+            .alphabet-workspace.detail-open {
+                grid-template-columns: 350px minmax(0, 1fr);
             }
         }
 
@@ -813,13 +1015,6 @@
             grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
             gap: 7px;
             width: 100%;
-        }
-
-        @media (min-width: 860px) {
-            #alphabet-grid {
-                grid-template-columns: repeat(4, 1fr);
-                gap: 6px;
-            }
         }
 
         .letter-tile {
@@ -1927,7 +2122,11 @@
     <header class="app-topbar">
         <div class="topbar-main">
             <div class="brand-block">
-                <h1>Uyghur Elipbe</h1>
+                <h1>
+                    <bdi class="uy-text brand-uy" dir="rtl" lang="ug">ئۇيغۇر ئېلىپبەسى</bdi>
+                    <span class="brand-sep">·</span>
+                    <span class="brand-en">Uyghur Elipbe</span>
+                </h1>
             </div>
 
             <div class="topbar-actions">
@@ -2022,12 +2221,16 @@
             </div>
         </div>
 
-        <div class="alphabet-workspace">
-            <!-- Compact 32-Letter Sidebar -->
+        <div class="alphabet-workspace" id="alphabet-workspace">
+            <!-- Full 32-Letter Grid (starts full-width; docks to sidebar when a letter is clicked) -->
             <aside class="alphabet-sidebar">
                 <div class="progress-strip" title="Complete a letter's Word Practice drill to earn its gold star">
                     <span>⭐ <strong id="mastery-count">0</strong> / 32</span>
                     <div class="progress-track"><div class="progress-fill" id="mastery-fill"></div></div>
+                </div>
+                <div class="alphabet-intro-hint">
+                    <bdi class="uy-text" dir="rtl" lang="ug" style="color:var(--accent-primary); font-size:1.05rem;">بىرەر ھەرپنى بېسىپ ئاڭلاڭ ۋە مەشىق قىلىڭ</bdi>
+                    <span dir="ltr">· Tap any letter to hear it, trace it &amp; practice words</span>
                 </div>
                 <div class="filter-pills">
                     <button class="active uy-text" onclick="filterAlphabet('all', this)">ھەممىسى (32)</button>
@@ -2059,7 +2262,7 @@
                         </div>
                     </div>
                     <div class="action-row">
-                        <button class="mobile-detail-close" onclick="closeMobileLetterModal()">✕ Close</button>
+                        <button class="mobile-detail-close" onclick="closeMobileLetterModal()" title="Back to full 32-letter alphabet">✕ <span class="uy-text">ھەممە ھەرپلەر</span></button>
                         <button class="btn-secondary" onclick="stepLetter(-1)" title="Previous letter">← Prev</button>
                         <button class="btn-primary" onclick="playLetterSound()">
                             🔊 <span class="uy-text">ئاڭلاش</span> (Listen)
@@ -2854,7 +3057,7 @@
         { category: "interrogative", uy: "قانداق", uly: "qandaq", tag: "Interrogative", en: "How / What kind", note: "Asks about manner or quality", exUy: "بۇ تاماق قانداق ئىكەن؟", exUly: "Bu tamaq qandaq ikän?", exEn: "How is this food?" }
     ];
 
-    let currentLetter = ALPHABET[0];
+    let currentLetter = null;
     let isSlow = false;
     let showSyllables = true;
     let currentFilter = 'all';
@@ -3115,7 +3318,11 @@
         renderAlphabet(currentFilter);
 
         const detailView = document.getElementById('detail-view');
+        const workspace = document.getElementById('alphabet-workspace');
+        const alphaSec = document.getElementById('section-alphabet');
         detailView.classList.add('active');
+        if (workspace) workspace.classList.add('detail-open');
+        if (alphaSec) alphaSec.classList.add('detail-open');
 
         document.getElementById('detail-char').textContent = item.uey;
         document.getElementById('detail-name').textContent = `ULY: "${item.uly}"`;
@@ -3159,8 +3366,15 @@
     }
 
     function closeMobileLetterModal() {
-        document.getElementById('detail-view').classList.remove('mobile-modal-open');
+        const detailView = document.getElementById('detail-view');
+        const workspace = document.getElementById('alphabet-workspace');
+        const alphaSec = document.getElementById('section-alphabet');
+        detailView.classList.remove('mobile-modal-open', 'active');
         document.getElementById('mobile-modal-backdrop').classList.remove('open');
+        if (workspace) workspace.classList.remove('detail-open');
+        if (alphaSec) alphaSec.classList.remove('detail-open');
+        currentLetter = null;
+        renderAlphabet(currentFilter);
     }
 
     function toggleSettingsDrawer() {
@@ -3171,6 +3385,7 @@
     }
 
     function stepLetter(delta) {
+        if (!currentLetter) return;
         const list = currentFilter === 'all' ? ALPHABET : ALPHABET.filter(l => l.type === currentFilter);
         const idx = list.findIndex(l => l.id === currentLetter.id);
         const nextIdx = (idx + delta + list.length) % list.length;
@@ -3189,6 +3404,7 @@
     }
 
     function renderLetterWords() {
+        if (!currentLetter) return;
         const examplesContainer = document.getElementById('detail-examples');
         examplesContainer.innerHTML = '';
         currentLetter.words.forEach(w => {
@@ -4353,7 +4569,6 @@
         applyTheme(currentTheme);
         changeVoice(currentVoice);
         renderAlphabet();
-        selectLetter(ALPHABET[0], false);
         renderKidsTheme('family');
         renderPronouns();
         renderCultureDeck();
