@@ -364,6 +364,7 @@
             { emoji: "👩", uy: "ئانا", uly: "ana", en: "Mom / Mother" },
             { emoji: "👩", uy: "ئاپا", uly: "apa", en: "Mom / Mother" },
             { emoji: "👨", uy: "دادا", uly: "dada", en: "Dad / Father" },
+            { emoji: "👨", uy: "ئاتا", uly: "ata", en: "Dad / Father" },
             { emoji: "🧒", uy: "بالا", uly: "bala", en: "Child / Kid" },
             { emoji: "👵", uy: "موما", uly: "moma", en: "Grandma" },
             { emoji: "👴", uy: "بوۋا", uly: "bowa", en: "Grandpa" },
