@@ -1185,8 +1185,8 @@
         });
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
-        // Combine all pages into one smooth view when everything fits nicely (no tedious Next clicking!)
-        const showAllPages = !isRhymeSheet && (isEquationPack || pages.length <= 1 || totalTokens <= 140);
+        // Combine all pages into one smooth scrollable view for all Practice packs (only paginate multi-page Rhymes)
+        const showAllPages = !isRhymeSheet;
         const activeLines = showAllPages ? allLines : (pages[currentReadingPageIdx].lines || []);
 
         const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
