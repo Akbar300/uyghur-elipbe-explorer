@@ -1250,34 +1250,71 @@
             content.appendChild(grid);
         } else if (isRhymeSheet) {
             const page = pages[currentReadingPageIdx];
-            // Render rhymes/poems (قوشاقلار) as one cohesive storybook reading page instead of chopped sentence cards
-            const sheet = document.createElement('div');
-            sheet.className = 'reading-line-card';
-            sheet.style.cssText = 'display:block; padding:22px 26px; cursor:default; background:var(--card-bg);';
-            const allLinesText = page.lines
-                .map(l => (l.tokens || []).map(t => t.text).join(' ').trim())
-                .filter(Boolean);
-            const fullText = allLinesText.join(' ');
-            const linesHtml = page.lines.map(line => {
-                const lineText = (line.tokens || []).map(t => t.text).join(' ').trim();
-                if (!lineText) return '';
-                const renderedTokens = (line.tokens || []).map(tok => {
-                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
-                    return formatUyghurHTML(tok.text, null, customSegs);
-                }).join(' ');
-                return `<div style="margin-bottom:12px;">
-                    <div class="uy-text" style="font-size:1.55rem; line-height:2.1;">${renderedTokens}</div>
-                    <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
-                </div>`;
-            }).join('');
-            sheet.innerHTML = `
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border); direction:ltr;">
-                    <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
-                    <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
-                </div>
-                <div style="text-align:right; direction:rtl;">${linesHtml}</div>
-            `;
-            content.appendChild(sheet);
+            const pageLines = (page.lines || [])
+                .map(l => ({ line: l, text: (l.tokens || []).map(t => t.text).join(' ').trim() }))
+                .filter(x => x.text);
+
+            // Detect worksheet/word-list pages inside Rhyme PDFs (e.g. letter-hunt or 3-word drills)
+            const shortLines = pageLines.filter(x => x.text.length <= 24 && !/[.،]/.test(x.text));
+            const isWorksheetPage = pageLines.length >= 2 && shortLines.length >= pageLines.length * 0.6;
+
+            if (isWorksheetPage) {
+                // Separate any instruction line (e.g. contains ! or ؟ or 'تېپىڭ') from clickable word/letter tiles
+                const headers = pageLines.filter(x => /[؟!]|تېپىڭ|چاپلاڭ|يېزىڭ/.test(x.text));
+                const bodyLines = pageLines.filter(x => !headers.includes(x));
+                if (headers.length) {
+                    const hdr = document.createElement('div');
+                    hdr.style.cssText = 'text-align:center; margin-bottom:14px; padding:10px 14px; background:var(--bg-accent-soft); border-radius:12px; border:1px solid var(--border-color);';
+                    hdr.innerHTML = headers.map(h => `
+                        <div class="uy-text" style="font-size:1.35rem; color:var(--accent-primary);">${formatUyghurHTML(h.text)}</div>
+                        <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr;">${ueyToUly(h.text)}</div>
+                    `).join('');
+                    content.appendChild(hdr);
+                }
+                const grid = document.createElement('div');
+                grid.className = 'reading-tokens-grid';
+                bodyLines.forEach(({ line }) => {
+                    (line.tokens || []).forEach(tok => {
+                        const words = (tok.text || '').trim().split(/\s+/).filter(Boolean);
+                        words.forEach(w => {
+                            const card = document.createElement('div');
+                            card.className = 'reading-token-card';
+                            card.onclick = () => playUyghurText(w);
+                            const customSegs = words.length === 1 && tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                            card.innerHTML = `
+                                <span class="reading-token-uy uy-text">${formatUyghurHTML(w, null, customSegs)}</span>
+                                <span class="reading-token-uly">${ueyToUly(w)}</span>
+                            `;
+                            grid.appendChild(card);
+                        });
+                    });
+                });
+                content.appendChild(grid);
+            } else {
+                // Render actual poems/rhymes centered like a clean storybook page
+                const sheet = document.createElement('div');
+                sheet.className = 'reading-line-card';
+                sheet.style.cssText = 'display:block; max-width:740px; margin:0 auto; padding:22px 26px; cursor:default; background:var(--bg-secondary);';
+                const fullText = pageLines.map(x => x.text).join(' ');
+                const linesHtml = pageLines.map(({ line, text: lineText }) => {
+                    const renderedTokens = (line.tokens || []).map(tok => {
+                        const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                        return formatUyghurHTML(tok.text, null, customSegs);
+                    }).join(' ');
+                    return `<div style="margin-bottom:12px; cursor:pointer;" onclick="playUyghurText('${lineText.replace(/'/g, "\\'")}')">
+                        <div class="uy-text" style="font-size:1.55rem; line-height:2.05;">${renderedTokens}</div>
+                        <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:center; margin-top:2px;">${ueyToUly(lineText)}</div>
+                    </div>`;
+                }).join('');
+                sheet.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border-color); direction:ltr;">
+                        <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
+                        <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
+                    </div>
+                    <div style="text-align:center; direction:rtl;">${linesHtml}</div>
+                `;
+                content.appendChild(sheet);
+            }
         } else {
             const nonEmptyLines = activeLines
                 .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
@@ -1427,10 +1464,14 @@
     function speakBlendedSyllable() {
         const joined = blendCons.uey + blendVowel.bare;
         const uly = blendCons.uly + blendVowel.uly;
-        if (blendVowel.bare === 'ە') {
+        const slug = audioName(uly);
+        // Play our Anadil CV syllable MP3 in audio/examples/<slug>.mp3 first; fallback to letter/phrase/tts
+        if (slug) {
+            playUyghurText(joined);
+        } else if (blendVowel.bare === 'ە') {
             playHybridAudio(`./audio/letters/${audioName(blendCons.uly)}.mp3`, uly);
         } else {
-            playUyghurText(joined);
+            browserSpeak(uly);
         }
     }
 
