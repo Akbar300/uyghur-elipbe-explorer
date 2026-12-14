@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anatil-v17';
+const CACHE_NAME = 'anatil-v18';
 const VOICE_CACHE = 'anatil-voice-v1'; // large files: must survive app updates
 const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png'];
 

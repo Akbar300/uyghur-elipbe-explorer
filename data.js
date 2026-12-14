@@ -361,7 +361,8 @@
     // Everyday Vocabulary Themes (Expanded)
     const KIDS_THEMES = {
         family: [
-            { emoji: "👩", uy: "ئانا / ئاپا", uly: "ana / apa", en: "Mom / Mother" },
+            { emoji: "👩", uy: "ئانا", uly: "ana", en: "Mom / Mother" },
+            { emoji: "👩", uy: "ئاپا", uly: "apa", en: "Mom / Mother" },
             { emoji: "👨", uy: "دادا", uly: "dada", en: "Dad / Father" },
             { emoji: "🧒", uy: "بالا", uly: "bala", en: "Child / Kid" },
             { emoji: "👵", uy: "موما", uly: "moma", en: "Grandma" },
