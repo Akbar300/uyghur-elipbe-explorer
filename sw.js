@@ -1,4 +1,4 @@
-const CACHE_NAME = 'anatil-v9';
+const CACHE_NAME = 'anatil-v10';
 const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
