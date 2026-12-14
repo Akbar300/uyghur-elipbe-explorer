@@ -135,17 +135,20 @@
             ctx.textAlign = 'right';
             ctx.textBaseline = 'alphabetic';
 
-            // Measure each segment's proportional width inside the full shaped word
-            const rawWidths = segs.map(s => Math.max(1, ctx.measureText(s.t).width));
-            const sumWidths = rawWidths.reduce((a, b) => a + b, 0) || 1;
+            // Measure where each segment ends inside the shaped word. The trailing ZWJ (measurement only)
+            // keeps the last letter of the prefix in its joined shape; isolated widths cut letters in half.
             const totalW = fullMetrics.width;
+            let prefix = '';
+            const ends = segs.map((s, idx) => {
+                prefix += s.t;
+                if (idx === segs.length - 1) return totalW;
+                return Math.min(totalW, ctx.measureText(prefix + '\u200D').width);
+            });
 
             // In RTL, segment 0 sits at the RIGHT edge (w - padX) and moves leftward
-            let cursorRight = w - padX;
             segs.forEach((seg, idx) => {
-                const segW = (rawWidths[idx] / sumWidths) * totalW;
-                const clipLeft = idx === segs.length - 1 ? 0 : cursorRight - segW;
-                const clipRight = idx === 0 ? w : cursorRight;
+                const clipLeft = idx === segs.length - 1 ? 0 : w - padX - ends[idx];
+                const clipRight = idx === 0 ? w : w - padX - ends[idx - 1];
                 const color = seg.c ? normalizePdfColor(seg.c) : palette[seg.i % palette.length];
 
                 ctx.save();
@@ -155,8 +158,6 @@
                 ctx.fillStyle = color;
                 ctx.fillText(word, w - padX, baseline);
                 ctx.restore();
-
-                cursorRight -= segW;
             });
 
             host.innerHTML = '';
@@ -1144,12 +1145,28 @@
                 <span class="doc-item-title uy-text">${cleanName}</span>
                 <span class="doc-item-meta">${doc.focus || doc.category} • ${doc.pages.length} page(s)</span>
             `;
-            btn.onclick = () => selectReadingDoc(doc);
+            btn.onclick = () => {
+                selectReadingDoc(doc);
+                showReadingStage();
+            };
             listEl.appendChild(btn);
             if (idx === 0 && (!currentReadingDoc || !filtered.includes(currentReadingDoc))) {
                 selectReadingDoc(doc);
             }
         });
+    }
+
+    // Phones and tablets stack the pack list above the content, so jump to the content after a tap
+    function isStackedReading() {
+        return window.matchMedia('(max-width: 1023px)').matches;
+    }
+
+    function showReadingStage() {
+        if (isStackedReading()) document.getElementById('reading-stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function showReadingList() {
+        document.getElementById('reading-doc-list').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     function selectReadingDoc(doc) {

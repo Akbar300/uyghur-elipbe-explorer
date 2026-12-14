@@ -196,9 +196,17 @@
             transition: border-color 0.14s, background 0.14s;
         }
 
-        .doc-item-btn:hover, .doc-item-btn.active {
+        .doc-item-btn.active {
             border-color: var(--accent-primary);
             background: var(--bg-accent-soft);
+        }
+
+        /* Hover only with a real pointer: on touch screens it sticks and looks like a second selection */
+        @media (hover: hover) {
+            .doc-item-btn:hover {
+                border-color: var(--accent-primary);
+                background: var(--bg-accent-soft);
+            }
         }
 
         .doc-item-title {
@@ -2519,4 +2527,10 @@
     font-size: 1.15rem;
     font-weight: 800;
     color: var(--accent-secondary);
+}
+
+.reading-back-btn { display: none; }
+@media (max-width: 1023px) {
+    .reading-back-btn { display: inline-block; margin-bottom: 10px; direction: ltr; }
+    .reading-stage, .reading-sidebar { scroll-margin-top: 76px; }
 }
