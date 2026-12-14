@@ -147,14 +147,12 @@
         }
 
         .syl-canvas-host {
-            display: inline-flex;
-            align-items: center;
-            vertical-align: middle;
+            display: inline;
+            white-space: nowrap;
         }
 
         .syl-canvas-host canvas {
             display: inline-block;
-            vertical-align: middle;
         }
 
         /* Reading Practice (Curriculum Explorer) */
@@ -287,6 +285,25 @@
             cursor: pointer;
             transition: border-color 0.14s, background 0.14s;
         }
+
+        .reading-section { margin-top: 18px; }
+        .section-heading, .section-hint, .poem-title { margin: 0 0 8px; text-align: right; }
+        .section-heading { font-size: 1.2rem; color: var(--accent-primary); }
+        .section-hint { font-size: 0.95rem; font-weight: 500; color: var(--text-secondary); }
+        .poem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; direction: rtl; }
+        .poem-card { background: var(--bg-primary); border: 1.5px solid var(--border-color); border-radius: 14px; padding: 16px; text-align: center; }
+        .poem-title { text-align: center; font-size: 1.15rem; border-bottom: 1px solid var(--border-color); padding-bottom: 8px; }
+        .poem-line { cursor: pointer; border-radius: 8px; padding: 4px 6px; }
+        .poem-line:hover { background: var(--bg-accent-soft); }
+        .poem-line .uy-text, .sentence-card .uy-text { font-size: 1.4rem; }
+        .story-card .poem-line { text-align: right; }
+        .story-card .section-uly { text-align: left; }
+        .section-uly { font-size: 0.8rem; color: var(--text-secondary); direction: ltr; }
+        .sentence-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; direction: rtl; }
+        .sentence-card { flex-direction: column; justify-content: center; text-align: center; }
+        .section-note { border: 1px dashed var(--border-color); border-radius: 12px; padding: 10px 14px; }
+        .section-note summary { cursor: pointer; font-weight: 600; font-size: 0.85rem; }
+        .section-note p { text-align: right; }
 
         .reading-line-card:hover {
             border-color: var(--accent-primary);

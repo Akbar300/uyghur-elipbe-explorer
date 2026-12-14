@@ -126,6 +126,8 @@
             canvas.height = Math.max(1, Math.round(h * dpr));
             canvas.style.width = `${w}px`;
             canvas.style.height = `${h}px`;
+            canvas.style.margin = `0 -${padX}px`;
+            canvas.style.verticalAlign = `${baseline - h}px`;
             canvas.setAttribute('role', 'img');
             canvas.setAttribute('aria-label', word);
 
@@ -1027,7 +1029,6 @@
     let readingCategory = 'all';
     let readingSubMode = 'packs';
     let currentReadingDoc = null;
-    let currentReadingPageIdx = 0;
 
     const READING_CAT_LABELS = {
         all: 'ھەممىسى (All)',
@@ -1143,7 +1144,7 @@
             const cleanName = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
             btn.innerHTML = `
                 <span class="doc-item-title uy-text">${cleanName}</span>
-                <span class="doc-item-meta">${doc.focus || doc.category} • ${doc.pages.length} page(s)</span>
+                <span class="doc-item-meta">${doc.focus || doc.category}</span>
             `;
             btn.onclick = () => {
                 selectReadingDoc(doc);
@@ -1171,7 +1172,6 @@
 
     function selectReadingDoc(doc) {
         currentReadingDoc = doc;
-        currentReadingPageIdx = 0;
         document.querySelectorAll('#reading-doc-list .doc-item-btn').forEach(b => b.classList.remove('active'));
         const pool = getActiveReadingPool();
         const filtered = (readingSubMode === 'rhymes' || readingCategory === 'all') ? pool : pool.filter(d => d.category === readingCategory);
@@ -1181,15 +1181,81 @@
         renderReadingPage();
     }
 
+    // Practice packs with "sections" (see scripts/build_sections.py) show on one page, grouped by kind
+    function renderReadingSections(doc) {
+        const content = document.getElementById('reading-content');
+        document.getElementById('reading-doc-title').textContent = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+        document.getElementById('reading-doc-info').textContent = READING_CAT_LABELS[doc.category] || doc.category;
+        document.getElementById('reading-page-controls').innerHTML = '';
+        content.innerHTML = '';
+
+        const el = (tag, cls, parent) => {
+            const node = document.createElement(tag);
+            if (cls) node.className = cls;
+            if (parent) parent.appendChild(node);
+            return node;
+        };
+        const plain = tokens => tokens.map(t => t.text).join(' ').trim();
+        const coloured = tokens => tokens.map(t => formatUyghurHTML(t.text, null,
+            t.has_syllable_colors && t.segments && t.segments.length > 1 ? t.segments : null)).join(' ');
+        const tappable = (parent, cls, tokens) => {
+            const node = el('div', cls, parent);
+            node.onclick = () => playUyghurText(plain(tokens));
+            node.innerHTML = `<div class="uy-text" dir="rtl">${coloured(tokens)}</div><div class="section-uly">${ueyToUly(plain(tokens))}</div>`;
+            return node;
+        };
+        const heading = (parent, text, cls = 'section-heading') => {
+            if (!text) return;
+            const node = el('h4', `${cls} uy-text`, parent);
+            node.dir = 'rtl';
+            node.textContent = text;
+        };
+
+        doc.sections.forEach(sec => {
+            const box = el('section', 'reading-section', content);
+            if (sec.type === 'note') {
+                const details = el('details', 'section-note', box);
+                el('summary', '', details).textContent = 'For parents: how to practise';
+                const p = el('p', 'uy-text', details);
+                p.dir = 'rtl';
+                p.textContent = sec.text;
+                return;
+            }
+            heading(box, sec.heading);
+            heading(box, sec.hint, 'section-hint');
+            if (sec.type === 'poems') {
+                const grid = el('div', 'poem-grid', box);
+                sec.poems.forEach(poem => {
+                    const card = el('article', 'poem-card', grid);
+                    heading(card, poem.title, 'poem-title');
+                    poem.lines.forEach(tokens => tappable(card, 'poem-line', tokens));
+                });
+            } else if (sec.type === 'story') {
+                const card = el('article', 'poem-card story-card', box);
+                sec.lines.forEach(tokens => tappable(card, 'poem-line', tokens));
+            } else if (sec.type === 'words') {
+                const grid = el('div', 'reading-tokens-grid', box);
+                sec.tokens.forEach(tok => {
+                    const card = el('div', 'reading-token-card', grid);
+                    card.onclick = () => playUyghurText(tok.text);
+                    card.innerHTML = `<span class="reading-token-uy uy-text">${coloured([tok])}</span><span class="reading-token-uly">${ueyToUly(tok.text)}</span>`;
+                });
+            } else {
+                const grid = el('div', 'sentence-grid', box);
+                sec.lines.forEach(tokens => tappable(grid, 'reading-line-card sentence-card', tokens));
+            }
+        });
+        scheduleHydrateSyllables();
+    }
+
     function renderReadingPage() {
         if (!currentReadingDoc) return;
+        if (currentReadingDoc.sections) return renderReadingSections(currentReadingDoc);
         const pages = currentReadingDoc.pages.filter(p => p.lines && p.lines.length > 0);
         if (!pages.length) {
             document.getElementById('reading-content').innerHTML = '<p style="color:var(--text-secondary);">No readable text on this document.</p>';
             return;
         }
-        if (currentReadingPageIdx >= pages.length) currentReadingPageIdx = 0;
-
         const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
         const isRhymeSheet = currentReadingDoc.category === 'letter_rhymes_and_exercises';
         const allLines = pages.flatMap(p => p.lines || []);
@@ -1202,186 +1268,175 @@
         });
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
-        // Word grids are pre-chunked into balanced 48-card pages (1–6 pages); combine tiny 1-2 page sentence packs
-        const showAllPages = !isRhymeSheet && (isEquationPack || pages.length <= 1 || (!isWordGrid && totalTokens <= 40));
-        const activeLines = showAllPages ? allLines : (pages[currentReadingPageIdx].lines || []);
-
+        // Everything scrolls on one page; rhyme sheets keep one block per printed sheet
         const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
         document.getElementById('reading-doc-title').textContent = cleanTitle;
-        document.getElementById('reading-doc-info').textContent = showAllPages
-            ? `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`
-            : `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • Page ${currentReadingPageIdx + 1} of ${pages.length}`;
-
-        const pager = document.getElementById('reading-page-controls');
-        pager.innerHTML = (!showAllPages && pages.length > 1) ? `
-            <button class="btn-secondary" ${currentReadingPageIdx === 0 ? 'disabled' : ''} onclick="stepReadingPage(-1)">← Prev</button>
-            <span style="font-size:0.82rem; font-weight:600;">${currentReadingPageIdx + 1} / ${pages.length}</span>
-            <button class="btn-secondary" ${currentReadingPageIdx >= pages.length - 1 ? 'disabled' : ''} onclick="stepReadingPage(1)">Next →</button>
-        ` : '';
+        document.getElementById('reading-doc-info').textContent =
+            `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`;
+        document.getElementById('reading-page-controls').innerHTML = '';
+        const chunks = isRhymeSheet ? pages.map(p => p.lines) : [allLines];
 
         const content = document.getElementById('reading-content');
         content.innerHTML = '';
 
-        if (isEquationPack) {
-            const grid = document.createElement('div');
-            grid.className = 'syl-eq-grid';
-            eqLines.forEach(line => {
-                const toks = line.tokens.map(t => (t.text || '').trim()).filter(Boolean);
-                const [syl1, , syl2, word] = toks;
-                const wordTok = line.tokens[3];
-                const customSegs = wordTok && wordTok.has_syllable_colors && wordTok.segments && wordTok.segments.length > 1 ? wordTok.segments : null;
-                const card = document.createElement('div');
-                card.className = 'syl-eq-card';
-                card.onclick = () => playUyghurText(word);
-                card.innerHTML = `
-                    <div class="syl-eq-parts">
-                        <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl1}</bdi><small>${ueyToUly(syl1)}</small></span>
-                        <span class="syl-eq-op">+</span>
-                        <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl2}</bdi><small>${ueyToUly(syl2)}</small></span>
-                        <span class="syl-eq-op">=</span>
-                        <span class="syl-eq-result"><bdi class="uy-text" dir="rtl" lang="ug">${formatUyghurHTML(word, null, customSegs)}</bdi><small>${ueyToUly(word)}</small></span>
-                    </div>
-                    <button class="btn-secondary" style="padding:5px 9px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${word.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
-                `;
-                grid.appendChild(card);
-            });
-            content.appendChild(grid);
-        } else if (isWordGrid) {
-            const grid = document.createElement('div');
-            grid.className = 'reading-tokens-grid';
-            activeLines.forEach(line => {
-                (line.tokens || []).forEach(tok => {
-                    const txt = (tok.text || '').trim();
-                    if (!txt) return;
+        chunks.forEach(activeLines => {
+            if (isEquationPack) {
+                const grid = document.createElement('div');
+                grid.className = 'syl-eq-grid';
+                eqLines.forEach(line => {
+                    const toks = line.tokens.map(t => (t.text || '').trim()).filter(Boolean);
+                    const [syl1, , syl2, word] = toks;
+                    const wordTok = line.tokens[3];
+                    const customSegs = wordTok && wordTok.has_syllable_colors && wordTok.segments && wordTok.segments.length > 1 ? wordTok.segments : null;
                     const card = document.createElement('div');
-                    card.className = 'reading-token-card';
-                    card.onclick = () => playUyghurText(txt);
-                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                    card.className = 'syl-eq-card';
+                    card.onclick = () => playUyghurText(word);
                     card.innerHTML = `
-                        <span class="reading-token-uy uy-text">${formatUyghurHTML(txt, null, customSegs)}</span>
-                        <span class="reading-token-uly">${ueyToUly(txt)}</span>
+                        <div class="syl-eq-parts">
+                            <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl1}</bdi><small>${ueyToUly(syl1)}</small></span>
+                            <span class="syl-eq-op">+</span>
+                            <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl2}</bdi><small>${ueyToUly(syl2)}</small></span>
+                            <span class="syl-eq-op">=</span>
+                            <span class="syl-eq-result"><bdi class="uy-text" dir="rtl" lang="ug">${formatUyghurHTML(word, null, customSegs)}</bdi><small>${ueyToUly(word)}</small></span>
+                        </div>
+                        <button class="btn-secondary" style="padding:5px 9px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${word.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
                     `;
                     grid.appendChild(card);
                 });
-            });
-            content.appendChild(grid);
-        } else if (isRhymeSheet) {
-            const page = pages[currentReadingPageIdx];
-            const pageLines = (page.lines || [])
-                .map(l => ({ line: l, text: (l.tokens || []).map(t => t.text).join(' ').trim() }))
-                .filter(x => x.text);
-
-            // Detect worksheet/word-list pages inside Rhyme PDFs (e.g. letter-hunt or 3-word drills)
-            const shortLines = pageLines.filter(x => x.text.length <= 24 && !/[.،]/.test(x.text));
-            const isWorksheetPage = pageLines.length >= 2 && shortLines.length >= pageLines.length * 0.6;
-
-            if (isWorksheetPage) {
-                // Separate any instruction line (e.g. contains ! or ؟ or 'تېپىڭ') from clickable word/letter tiles
-                const headers = pageLines.filter(x => /[؟!]|تېپىڭ|چاپلاڭ|يېزىڭ/.test(x.text));
-                const bodyLines = pageLines.filter(x => !headers.includes(x));
-                if (headers.length) {
-                    const hdr = document.createElement('div');
-                    hdr.style.cssText = 'text-align:center; margin-bottom:14px; padding:10px 14px; background:var(--bg-accent-soft); border-radius:12px; border:1px solid var(--border-color);';
-                    hdr.innerHTML = headers.map(h => `
-                        <div class="uy-text" style="font-size:1.35rem; color:var(--accent-primary);">${formatUyghurHTML(h.text)}</div>
-                        <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr;">${ueyToUly(h.text)}</div>
-                    `).join('');
-                    content.appendChild(hdr);
-                }
+                content.appendChild(grid);
+            } else if (isWordGrid) {
                 const grid = document.createElement('div');
                 grid.className = 'reading-tokens-grid';
-                bodyLines.forEach(({ line }) => {
+                activeLines.forEach(line => {
                     (line.tokens || []).forEach(tok => {
-                        const words = (tok.text || '').trim().split(/\s+/).filter(Boolean);
-                        words.forEach(w => {
-                            const card = document.createElement('div');
-                            card.className = 'reading-token-card';
-                            card.onclick = () => playUyghurText(w);
-                            const customSegs = words.length === 1 && tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
-                            card.innerHTML = `
-                                <span class="reading-token-uy uy-text">${formatUyghurHTML(w, null, customSegs)}</span>
-                                <span class="reading-token-uly">${ueyToUly(w)}</span>
-                            `;
-                            grid.appendChild(card);
-                        });
+                        const txt = (tok.text || '').trim();
+                        if (!txt) return;
+                        const card = document.createElement('div');
+                        card.className = 'reading-token-card';
+                        card.onclick = () => playUyghurText(txt);
+                        const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                        card.innerHTML = `
+                            <span class="reading-token-uy uy-text">${formatUyghurHTML(txt, null, customSegs)}</span>
+                            <span class="reading-token-uly">${ueyToUly(txt)}</span>
+                        `;
+                        grid.appendChild(card);
                     });
                 });
                 content.appendChild(grid);
+            } else if (isRhymeSheet) {
+                const pageLines = activeLines
+                    .map(l => ({ line: l, text: (l.tokens || []).map(t => t.text).join(' ').trim() }))
+                    .filter(x => x.text);
+
+                // Detect worksheet/word-list pages inside Rhyme PDFs (e.g. letter-hunt or 3-word drills)
+                const shortLines = pageLines.filter(x => x.text.length <= 24 && !/[.،]/.test(x.text));
+                const isWorksheetPage = pageLines.length >= 2 && shortLines.length >= pageLines.length * 0.6;
+
+                if (isWorksheetPage) {
+                    // Separate any instruction line (e.g. contains ! or ؟ or 'تېپىڭ') from clickable word/letter tiles
+                    const headers = pageLines.filter(x => /[؟!]|تېپىڭ|چاپلاڭ|يېزىڭ/.test(x.text));
+                    const bodyLines = pageLines.filter(x => !headers.includes(x));
+                    if (headers.length) {
+                        const hdr = document.createElement('div');
+                        hdr.style.cssText = 'text-align:center; margin-bottom:14px; padding:10px 14px; background:var(--bg-accent-soft); border-radius:12px; border:1px solid var(--border-color);';
+                        hdr.innerHTML = headers.map(h => `
+                            <div class="uy-text" style="font-size:1.35rem; color:var(--accent-primary);">${formatUyghurHTML(h.text)}</div>
+                            <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr;">${ueyToUly(h.text)}</div>
+                        `).join('');
+                        content.appendChild(hdr);
+                    }
+                    const grid = document.createElement('div');
+                    grid.className = 'reading-tokens-grid';
+                    bodyLines.forEach(({ line }) => {
+                        (line.tokens || []).forEach(tok => {
+                            const words = (tok.text || '').trim().split(/\s+/).filter(Boolean);
+                            words.forEach(w => {
+                                const card = document.createElement('div');
+                                card.className = 'reading-token-card';
+                                card.onclick = () => playUyghurText(w);
+                                const customSegs = words.length === 1 && tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                                card.innerHTML = `
+                                    <span class="reading-token-uy uy-text">${formatUyghurHTML(w, null, customSegs)}</span>
+                                    <span class="reading-token-uly">${ueyToUly(w)}</span>
+                                `;
+                                grid.appendChild(card);
+                            });
+                        });
+                    });
+                    content.appendChild(grid);
+                } else {
+                    // Render actual poems/rhymes centered like a clean storybook page
+                    const sheet = document.createElement('div');
+                    sheet.className = 'reading-line-card';
+                    sheet.style.cssText = 'display:block; max-width:740px; margin:0 auto; padding:22px 26px; margin-bottom:16px; cursor:default; background:var(--bg-secondary);';
+                    const fullText = pageLines.map(x => x.text).join(' ');
+                    const linesHtml = pageLines.map(({ line, text: lineText }) => {
+                        const renderedTokens = (line.tokens || []).map(tok => {
+                            const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
+                            return formatUyghurHTML(tok.text, null, customSegs);
+                        }).join(' ');
+                        return `<div style="margin-bottom:12px; cursor:pointer;" onclick="playUyghurText('${lineText.replace(/'/g, "\\'")}')">
+                            <div class="uy-text" style="font-size:1.55rem; line-height:2.05;">${renderedTokens}</div>
+                            <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:center; margin-top:2px;">${ueyToUly(lineText)}</div>
+                        </div>`;
+                    }).join('');
+                    sheet.innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border-color); direction:ltr;">
+                            <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
+                            <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
+                        </div>
+                        <div style="text-align:center; direction:rtl;">${linesHtml}</div>
+                    `;
+                    content.appendChild(sheet);
+                }
             } else {
-                // Render actual poems/rhymes centered like a clean storybook page
-                const sheet = document.createElement('div');
-                sheet.className = 'reading-line-card';
-                sheet.style.cssText = 'display:block; max-width:740px; margin:0 auto; padding:22px 26px; cursor:default; background:var(--bg-secondary);';
-                const fullText = pageLines.map(x => x.text).join(' ');
-                const linesHtml = pageLines.map(({ line, text: lineText }) => {
+                const nonEmptyLines = activeLines
+                    .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
+                    .filter(x => x.text);
+                const avgLen = nonEmptyLines.length ? nonEmptyLines.reduce((a, x) => a + x.text.length, 0) / nonEmptyLines.length : 0;
+                // Short-sentence packs keep the card grid on every page, not just pages with a low average
+                const shortPack = allLines.every(l => (l.tokens || []).map(t => t.text).join(' ').trim().length <= 60);
+                const useCompactGrid = nonEmptyLines.length >= 3 && (shortPack || avgLen <= 28);
+
+                const list = document.createElement('div');
+                list.className = 'reading-lines-list';
+                if (useCompactGrid) {
+                    list.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px;';
+                }
+                nonEmptyLines.forEach(({ line, text: lineText }) => {
+                    const card = document.createElement('div');
+                    card.className = 'reading-line-card';
+                    card.style.cssText = useCompactGrid
+                        ? 'display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:12px 14px;'
+                        : 'display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px;';
+                    card.onclick = () => playUyghurText(lineText);
                     const renderedTokens = (line.tokens || []).map(tok => {
                         const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
                         return formatUyghurHTML(tok.text, null, customSegs);
                     }).join(' ');
-                    return `<div style="margin-bottom:12px; cursor:pointer;" onclick="playUyghurText('${lineText.replace(/'/g, "\\'")}')">
-                        <div class="uy-text" style="font-size:1.55rem; line-height:2.05;">${renderedTokens}</div>
-                        <div class="uly-label" style="font-size:0.82rem; color:var(--text-secondary); direction:ltr; text-align:center; margin-top:2px;">${ueyToUly(lineText)}</div>
-                    </div>`;
-                }).join('');
-                sheet.innerHTML = `
-                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--border-color); direction:ltr;">
-                        <span style="font-size:0.82rem; font-weight:600; color:var(--text-secondary);">📖 Whole-Page Reading (قوشاق ئوقۇش)</span>
-                        <button class="btn-secondary" style="padding:6px 12px;" onclick="playUyghurText('${fullText.replace(/'/g, "\\'")}')" title="Listen to whole page">🔊 Read Page</button>
-                    </div>
-                    <div style="text-align:center; direction:rtl;">${linesHtml}</div>
-                `;
-                content.appendChild(sheet);
+                    if (useCompactGrid) {
+                        card.innerHTML = `
+                            <div class="uy-text" style="font-size:1.45rem; text-align:right; direction:rtl;">${renderedTokens}</div>
+                            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; direction:ltr;">
+                                <span style="font-size:0.8rem; color:var(--text-secondary);">${ueyToUly(lineText)}</span>
+                                <button class="btn-secondary" style="padding:4px 8px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                            </div>
+                        `;
+                    } else {
+                        card.innerHTML = `
+                            <div style="flex:1; text-align:right;">
+                                <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
+                                <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
+                            </div>
+                            <button class="btn-secondary" style="padding:6px 10px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                        `;
+                    }
+                    list.appendChild(card);
+                });
+                content.appendChild(list);
             }
-        } else {
-            const nonEmptyLines = activeLines
-                .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
-                .filter(x => x.text);
-            const avgLen = nonEmptyLines.length ? nonEmptyLines.reduce((a, x) => a + x.text.length, 0) / nonEmptyLines.length : 0;
-            const useCompactGrid = nonEmptyLines.length >= 3 && avgLen <= 28;
-
-            const list = document.createElement('div');
-            list.className = 'reading-lines-list';
-            if (useCompactGrid) {
-                list.style.cssText = 'display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:10px;';
-            }
-            nonEmptyLines.forEach(({ line, text: lineText }) => {
-                const card = document.createElement('div');
-                card.className = 'reading-line-card';
-                card.style.cssText = useCompactGrid
-                    ? 'display:flex; flex-direction:column; align-items:stretch; gap:6px; padding:12px 14px;'
-                    : 'display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 16px;';
-                card.onclick = () => playUyghurText(lineText);
-                const renderedTokens = (line.tokens || []).map(tok => {
-                    const customSegs = tok.has_syllable_colors && tok.segments && tok.segments.length > 1 ? tok.segments : null;
-                    return formatUyghurHTML(tok.text, null, customSegs);
-                }).join(' ');
-                if (useCompactGrid) {
-                    card.innerHTML = `
-                        <div class="uy-text" style="font-size:1.45rem; text-align:right; direction:rtl;">${renderedTokens}</div>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; direction:ltr;">
-                            <span style="font-size:0.8rem; color:var(--text-secondary);">${ueyToUly(lineText)}</span>
-                            <button class="btn-secondary" style="padding:4px 8px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
-                        </div>
-                    `;
-                } else {
-                    card.innerHTML = `
-                        <div style="flex:1; text-align:right;">
-                            <div class="uy-text" style="font-size:1.45rem;">${renderedTokens}</div>
-                            <div style="font-size:0.8rem; color:var(--text-secondary); direction:ltr; text-align:right; margin-top:2px;">${ueyToUly(lineText)}</div>
-                        </div>
-                        <button class="btn-secondary" style="padding:6px 10px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${lineText.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
-                    `;
-                }
-                list.appendChild(card);
-            });
-            content.appendChild(list);
-        }
+        });
         scheduleHydrateSyllables();
-    }
-
-    function stepReadingPage(delta) {
-        currentReadingPageIdx = Math.max(0, currentReadingPageIdx + delta);
-        renderReadingPage();
     }
 
     // =========================================================================

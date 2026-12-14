@@ -1,9 +1,9 @@
-const CACHE_NAME = 'anatil-v11';
+const CACHE_NAME = 'anatil-v16';
 const VOICE_CACHE = 'anatil-voice-v1'; // large files: must survive app updates
-const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './tts/voice-client.js', './tts/tts-worker.js', './tts/uyghur-text.js', './data/reading_packs.json', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png'];
+const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).catch(() => {}));
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => Promise.allSettled(CORE_ASSETS.map((a) => c.add(a)))).catch(() => {}));
   self.skipWaiting();
 });
 
