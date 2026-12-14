@@ -1264,7 +1264,7 @@
         // Detect syllable-addition equation packs (e.g. ['ئاس', '+', 'مان', 'ئاسمان'])
         const eqLines = allLines.filter(l => {
             const toks = (l.tokens || []).map(t => (t.text || '').trim()).filter(Boolean);
-            return toks.length === 4 && toks[1] === '+';
+            return toks.length >= 4 && toks[1] === '+';
         });
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
@@ -1285,17 +1285,16 @@
                 grid.className = 'syl-eq-grid';
                 eqLines.forEach(line => {
                     const toks = line.tokens.map(t => (t.text || '').trim()).filter(Boolean);
-                    const [syl1, , syl2, word] = toks;
-                    const wordTok = line.tokens[3];
+                    const word = toks[toks.length - 1];
+                    const syls = toks.slice(0, -1).filter(t => t !== '+');
+                    const wordTok = line.tokens[line.tokens.length - 1];
                     const customSegs = wordTok && wordTok.has_syllable_colors && wordTok.segments && wordTok.segments.length > 1 ? wordTok.segments : null;
                     const card = document.createElement('div');
                     card.className = 'syl-eq-card';
                     card.onclick = () => playUyghurText(word);
                     card.innerHTML = `
                         <div class="syl-eq-parts">
-                            <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl1}</bdi><small>${ueyToUly(syl1)}</small></span>
-                            <span class="syl-eq-op">+</span>
-                            <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl2}</bdi><small>${ueyToUly(syl2)}</small></span>
+                            ${syls.map(syl => `<span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl}</bdi><small>${ueyToUly(syl)}</small></span>`).join('<span class="syl-eq-op">+</span>')}
                             <span class="syl-eq-op">=</span>
                             <span class="syl-eq-result"><bdi class="uy-text" dir="rtl" lang="ug">${formatUyghurHTML(word, null, customSegs)}</bdi><small>${ueyToUly(word)}</small></span>
                         </div>

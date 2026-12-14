@@ -59,6 +59,24 @@ if poems:
                               "focus": "level_6", "pages": [], "sections": poems})
     data["pack_count"] = len(data["documents"])
 
+# Blending equations built from words already in the word lists, split at syllable boundaries
+TWO = "ئال+ما كى+تاب قە+لەم دەپ+تەر مەك+تەپ دۇ+كان با+زار ئى+شىك ئى+سىم دۇن+يا دې+ڭىز يۇل+تۇز يام+غۇر بۇل+بۇل تۇر+نا ئۆر+دەك تۈل+كە قو+غۇن دۇ+تار دوپ+پا"
+THREE = "دې+رى+زە ئو+رۇن+دۇق مۇ+ئەل+لىم قې+رىن+داش ئو+يۇن+چۇق كې+پى+نەك تاش+پا+قا زى+را+پە ئۆ+مۈ+چۈك قۇ+لۇ+لە يو+پۇر+ماق ئىش+خا+نا دەر+ۋا+زا خە+رى+تە چاق+پە+لەك ئە+دەپ+لىك چى+راي+لىق سا+لا+مەت پا+را+خوت دۈ+شەن+بە"
+
+def blend(doc_id, title, spec):
+    lines = []
+    for item in spec.split():
+        syls = item.split("+")
+        tokens = [x for s in syls for x in ("+", s)][1:] + ["".join(syls)]
+        lines.append({"tokens": [{"text": t} for t in tokens]})
+    data["documents"] = [d for d in data["documents"] if d["id"] != doc_id]
+    data["documents"].append({"id": doc_id, "filename": title, "category": "syllable_and_word_lists",
+                              "focus": "syllable blending", "pages": [{"lines": lines}]})
+
+blend("blend_2", "ئىككى بوغۇملۇق سۆزلەر", TWO)
+blend("blend_3", "ئۈچ بوغۇملۇق سۆزلەر", THREE)
+data["pack_count"] = len(data["documents"])
+
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 for d in ("doc_09", "doc_16", "doc_22"):

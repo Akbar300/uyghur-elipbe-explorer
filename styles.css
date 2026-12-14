@@ -2473,7 +2473,8 @@
 /* Dedicated Syllable-Addition Equation Cards (syl1 + syl2 = word) */
 .syl-eq-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    /* at most two columns, one equation per line */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, max(400px, calc(50% - 5px))), 1fr));
     gap: 10px;
 }
 
@@ -2501,7 +2502,11 @@
     align-items: center;
     gap: 8px;
     direction: rtl;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+}
+
+@media (max-width: 600px) {
+    .syl-eq-parts { flex-wrap: wrap; }
 }
 
 .syl-eq-pill, .syl-eq-result {
