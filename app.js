@@ -1172,15 +1172,31 @@
             return;
         }
         if (currentReadingPageIdx >= pages.length) currentReadingPageIdx = 0;
-        const page = pages[currentReadingPageIdx];
+
+        const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
+        const isRhymeSheet = currentReadingDoc.category === 'letter_rhymes_and_exercises';
+        const allLines = pages.flatMap(p => p.lines || []);
+        const totalTokens = allLines.reduce((sum, l) => sum + (l.tokens ? l.tokens.length : 0), 0);
+
+        // Detect syllable-addition equation packs (e.g. ['ئاس', '+', 'مان', 'ئاسمان'])
+        const eqLines = allLines.filter(l => {
+            const toks = (l.tokens || []).map(t => (t.text || '').trim()).filter(Boolean);
+            return toks.length === 4 && toks[1] === '+';
+        });
+        const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
+
+        // Combine all pages into one smooth view when everything fits nicely (no tedious Next clicking!)
+        const showAllPages = !isRhymeSheet && (isEquationPack || pages.length <= 1 || totalTokens <= 140);
+        const activeLines = showAllPages ? allLines : (pages[currentReadingPageIdx].lines || []);
 
         const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
         document.getElementById('reading-doc-title').textContent = cleanTitle;
-        document.getElementById('reading-doc-info').textContent =
-            `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • Page ${currentReadingPageIdx + 1} of ${pages.length}`;
+        document.getElementById('reading-doc-info').textContent = showAllPages
+            ? `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`
+            : `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • Page ${currentReadingPageIdx + 1} of ${pages.length}`;
 
         const pager = document.getElementById('reading-page-controls');
-        pager.innerHTML = pages.length > 1 ? `
+        pager.innerHTML = (!showAllPages && pages.length > 1) ? `
             <button class="btn-secondary" ${currentReadingPageIdx === 0 ? 'disabled' : ''} onclick="stepReadingPage(-1)">← Prev</button>
             <span style="font-size:0.82rem; font-weight:600;">${currentReadingPageIdx + 1} / ${pages.length}</span>
             <button class="btn-secondary" ${currentReadingPageIdx >= pages.length - 1 ? 'disabled' : ''} onclick="stepReadingPage(1)">Next →</button>
@@ -1189,12 +1205,34 @@
         const content = document.getElementById('reading-content');
         content.innerHTML = '';
 
-        const isWordGrid = currentReadingDoc.category === 'fast_literacy_vocab' || currentReadingDoc.category === 'syllable_and_word_lists';
-        const isRhymeSheet = currentReadingDoc.category === 'letter_rhymes_and_exercises';
-        if (isWordGrid) {
+        if (isEquationPack) {
+            const grid = document.createElement('div');
+            grid.className = 'syl-eq-grid';
+            eqLines.forEach(line => {
+                const toks = line.tokens.map(t => (t.text || '').trim()).filter(Boolean);
+                const [syl1, , syl2, word] = toks;
+                const wordTok = line.tokens[3];
+                const customSegs = wordTok && wordTok.has_syllable_colors && wordTok.segments && wordTok.segments.length > 1 ? wordTok.segments : null;
+                const card = document.createElement('div');
+                card.className = 'syl-eq-card';
+                card.onclick = () => playUyghurText(word);
+                card.innerHTML = `
+                    <div class="syl-eq-parts">
+                        <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl1}</bdi><small>${ueyToUly(syl1)}</small></span>
+                        <span class="syl-eq-op">+</span>
+                        <span class="syl-eq-pill"><bdi class="uy-text" dir="rtl" lang="ug">${syl2}</bdi><small>${ueyToUly(syl2)}</small></span>
+                        <span class="syl-eq-op">=</span>
+                        <span class="syl-eq-result"><bdi class="uy-text" dir="rtl" lang="ug">${formatUyghurHTML(word, null, customSegs)}</bdi><small>${ueyToUly(word)}</small></span>
+                    </div>
+                    <button class="btn-secondary" style="padding:5px 9px; flex-shrink:0;" onclick="event.stopPropagation(); playUyghurText('${word.replace(/'/g, "\\'")}')" title="Listen">🔊</button>
+                `;
+                grid.appendChild(card);
+            });
+            content.appendChild(grid);
+        } else if (isWordGrid) {
             const grid = document.createElement('div');
             grid.className = 'reading-tokens-grid';
-            page.lines.forEach(line => {
+            activeLines.forEach(line => {
                 (line.tokens || []).forEach(tok => {
                     const txt = (tok.text || '').trim();
                     if (!txt) return;
@@ -1211,6 +1249,7 @@
             });
             content.appendChild(grid);
         } else if (isRhymeSheet) {
+            const page = pages[currentReadingPageIdx];
             // Render rhymes/poems (قوشاقلار) as one cohesive storybook reading page instead of chopped sentence cards
             const sheet = document.createElement('div');
             sheet.className = 'reading-line-card';
@@ -1240,7 +1279,7 @@
             `;
             content.appendChild(sheet);
         } else {
-            const nonEmptyLines = page.lines
+            const nonEmptyLines = activeLines
                 .map(line => ({ line, text: (line.tokens || []).map(t => t.text).join(' ').trim() }))
                 .filter(x => x.text);
             const avgLen = nonEmptyLines.length ? nonEmptyLines.reduce((a, x) => a + x.text.length, 0) / nonEmptyLines.length : 0;

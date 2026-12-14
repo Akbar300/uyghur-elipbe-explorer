@@ -2444,3 +2444,79 @@
                 grid-template-columns: 1fr;
             }
         }
+
+/* Dedicated Syllable-Addition Equation Cards (syl1 + syl2 = word) */
+.syl-eq-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 10px;
+}
+
+.syl-eq-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--bg-primary);
+    border: 1.5px solid var(--border-color);
+    border-radius: 14px;
+    padding: 10px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s, transform 0.14s;
+}
+
+.syl-eq-card:hover {
+    border-color: var(--accent-primary);
+    background: var(--bg-secondary);
+    transform: translateY(-1px);
+}
+
+.syl-eq-parts {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    direction: rtl;
+    flex-wrap: wrap;
+}
+
+.syl-eq-pill, .syl-eq-result {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 10px;
+    line-height: 1.2;
+}
+
+.syl-eq-pill {
+    background: var(--bg-accent-soft);
+    border: 1px solid var(--border-color);
+}
+
+.syl-eq-pill .uy-text {
+    font-size: 1.35rem;
+    color: var(--text-primary);
+}
+
+.syl-eq-result {
+    background: var(--bg-secondary);
+    border: 1.5px solid var(--accent-primary);
+    padding: 4px 12px;
+}
+
+.syl-eq-result .uy-text {
+    font-size: 1.55rem;
+    color: var(--accent-primary);
+}
+
+.syl-eq-pill small, .syl-eq-result small {
+    font-size: 0.72rem;
+    color: var(--text-secondary);
+    direction: ltr;
+}
+
+.syl-eq-op {
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: var(--accent-secondary);
+}
