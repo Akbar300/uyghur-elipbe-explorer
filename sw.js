@@ -1,4 +1,4 @@
-const CACHE_NAME = 'uyghur-elipbe-v6';
+const CACHE_NAME = 'uyghur-elipbe-v7';
 const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {

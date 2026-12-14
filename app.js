@@ -1185,8 +1185,8 @@
         });
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
-        // Combine all pages into one smooth scrollable view for all Practice packs (only paginate multi-page Rhymes)
-        const showAllPages = !isRhymeSheet;
+        // Word grids are pre-chunked into balanced 48-card pages (1–6 pages); combine tiny 1-2 page sentence packs
+        const showAllPages = !isRhymeSheet && (isEquationPack || pages.length <= 1 || (!isWordGrid && totalTokens <= 40));
         const activeLines = showAllPages ? allLines : (pages[currentReadingPageIdx].lines || []);
 
         const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
