@@ -1,5 +1,5 @@
-const CACHE_NAME = 'uyghur-elipbe-v8';
-const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'anatil-v9';
+const CORE_ASSETS = ['./', './index.html', './styles.css', './data.js', './app.js', './data/reading_packs.json', './manifest.json', './icon.svg', './icon-180.png', './icon-192.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(CORE_ASSETS)).catch(() => {}));
