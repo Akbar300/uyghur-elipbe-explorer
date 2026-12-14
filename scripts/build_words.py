@@ -50,6 +50,15 @@ docs["doc_22"]["sections"] = [{"type": "sentences", "heading": " ".join(t["text"
 docs["doc_25"]["sections"] = [{"type": "sentences", "heading": "", "lines": [[t] for p in docs["doc_25"]["pages"] for l in p["lines"] for t in l["tokens"]]}]
 docs["doc_24"].pop("sections", None)  # syllable equations: the normal equation view is right
 
+# Level 6's poems get their own sheet under the Rhymes tab; its word cards stay in Practice
+poems = [s for s in docs["doc_14"]["sections"] if s["type"] == "poems"]
+if poems:
+    docs["doc_14"]["sections"] = [s for s in docs["doc_14"]["sections"] if s["type"] != "poems"]
+    data["documents"] = [d for d in data["documents"] if d["id"] != "doc_14_poems"]
+    data["documents"].append({"id": "doc_14_poems", "filename": "قوشاقلار (Level 6)", "category": "letter_rhymes_and_exercises",
+                              "focus": "level_6", "pages": [], "sections": poems})
+    data["pack_count"] = len(data["documents"])
+
 with open(path, "w", encoding="utf-8") as f:
     json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
 for d in ("doc_09", "doc_16", "doc_22"):
