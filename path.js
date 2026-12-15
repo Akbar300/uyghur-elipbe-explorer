@@ -75,7 +75,8 @@ const PathUI = (() => {
     }
     function play(x) {
         const p = clipFor(x);
-        p ? playHybridAudio('./' + p, uly(x)) : speakUyghurPhrase(uly(x));
+        const sentence = String(x.u || '').trim().split(/\s+/).length >= 3;
+        p ? playHybridAudio('./' + p, uly(x), sentence) : speakUyghurPhrase(uly(x));
     }
     window.__pathPlay = i => { const x = (cur ? cur.items : [])[i]; if (x) play(x); };
 

@@ -616,16 +616,25 @@
         if (sel) sel.value = currentVoice;
     }
 
-    function playHybridAudio(mp3Path, fallbackUly) {
+    // Sentences (phrase clips, Learning Path sentences) play at 0.75 by default, Slow makes them 0.6.
+    // Words, letters and syllables stay at 1.0 (Slow = 0.75).
+    let playSentence = false;
+    function rateFor() {
+        const sent = playSentence || (player.src || '').includes('/phrases/');
+        return sent ? (isSlow ? 0.6 : 0.75) : (isSlow ? 0.75 : 1.0);
+    }
+
+    function playHybridAudio(mp3Path, fallbackUly, sentence) {
+        playSentence = !!sentence;
         const request = ++playRequest;
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         player.pause();
-        player.playbackRate = isSlow ? 0.75 : 1.0;
+        player.playbackRate = rateFor();
 
         const tryNativeThenFallback = () => {
             if (request !== playRequest) return;
             player.src = mp3Path;
-            player.playbackRate = isSlow ? 0.75 : 1.0;
+            player.playbackRate = rateFor();
             player.play().catch(() => {
                 if (request === playRequest) speakUyghurPhrase(fallbackUly);
             });
@@ -648,11 +657,12 @@
     }
 
     function speakUyghurPhrase(ulyText) {
+        playSentence = true;
         const request = ++playRequest;
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         player.pause();
         player.src = `./audio/phrases/${audioName(ulyText)}.mp3`;
-        player.playbackRate = isSlow ? 0.75 : 1.0;
+        player.playbackRate = rateFor();
         player.play().catch(() => {
             if (request === playRequest) browserSpeak(ulyText);
         });
@@ -694,6 +704,7 @@
         const text = document.getElementById('uey-input').value.trim();
         const ulyText = document.getElementById('uly-output').textContent.trim();
         if (!text) return;
+        playSentence = false;
         const request = ++playRequest;
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         player.pause();
@@ -708,14 +719,14 @@
         if (slug) {
             try {
                 player.src = `./audio/phrases/${slug}.mp3`;
-                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.playbackRate = rateFor();
                 await player.play();
                 return;
             } catch {}
             if (request !== playRequest) return;
             try {
                 player.src = `./audio/examples/${slug}.mp3`;
-                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.playbackRate = rateFor();
                 await player.play();
                 return;
             } catch {}
@@ -729,7 +740,7 @@
             if (blob) {
                 if (player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
                 player.src = URL.createObjectURL(blob);
-                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.playbackRate = rateFor();
                 player.play().catch(() => {});
                 return;
             }
@@ -746,7 +757,7 @@
                 if (request !== playRequest) return;
                 if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
                 player.src = URL.createObjectURL(blob);
-                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.playbackRate = rateFor();
                 await player.play();
                 return;
             } catch {}
@@ -775,7 +786,7 @@
                             player.onended = resolve;
                             player.onerror = resolve;
                             player.src = srcUrl;
-                            player.playbackRate = isSlow ? 0.75 : 1.0;
+                            player.playbackRate = rateFor();
                             player.play().catch(resolve);
                         });
                     }
@@ -1026,6 +1037,7 @@
     async function playUyghurText(uyText) {
         const cleanText = String(uyText || '').trim();
         if (!cleanText) return;
+        playSentence = false;
         const uly = ueyToUly(cleanText);
         const slug = audioName(uly);
         const request = ++playRequest;
@@ -1041,7 +1053,7 @@
             for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, ...phraseCandidates]) {
                 try {
                     player.src = candidate;
-                    player.playbackRate = isSlow ? 0.75 : 1.0;
+                    player.playbackRate = rateFor();
                     await player.play();
                     return;
                 } catch {}
@@ -1060,7 +1072,7 @@
                 if (request !== playRequest) return;
                 if (player.src && player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
                 player.src = URL.createObjectURL(blob);
-                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.playbackRate = rateFor();
                 await player.play();
                 return;
             } catch {}
