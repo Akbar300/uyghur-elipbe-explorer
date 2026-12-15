@@ -338,7 +338,12 @@
         document.getElementById('form-iso').textContent = seatOnly(item.iso);
         document.getElementById('form-init').textContent = item.init;
         // Medial is the plain joining shape; Final is the hamza-seat shape
-        document.getElementById('form-med').textContent = String(item.med).split(' / ')[0];
+        {
+            let med = String(item.med).split(' / ')[0];
+            // Right-joining vowels also appear as the bare letter inside a word (e.g. گۈزەل)
+            if (item.type === 'vowel' && item.rightJoinOnly) med += ' / ' + String(item.iso).split(' / ')[0];
+            document.getElementById('form-med').textContent = med;
+        }
         document.getElementById('form-fin').textContent = seatOnly(item.fin);
 
         // Reset active form highlight to Isolated
