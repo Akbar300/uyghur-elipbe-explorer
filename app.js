@@ -189,6 +189,7 @@
             if (moreBtn) moreBtn.classList.add('active');
         }
         if (sectionId === 'alphabet') resizeCanvas();
+        if (sectionId === 'quiz') playQuizSound();
         if (sectionId === 'reading' && !readingLoaded) initReadingPractice();
         scheduleHydrateSyllables();
     }
@@ -1644,6 +1645,12 @@
         startQuiz();
     }
 
+    // Plays the sound of the current question, so the learner hears it before choosing
+    let quizSay = null;
+    function playQuizSound() {
+        if (quizSay && document.getElementById('section-quiz').classList.contains('active')) quizSay();
+    }
+
     function startQuiz() {
         const questionEl = document.getElementById('quiz-question');
         const optionsEl = document.getElementById('quiz-options');
@@ -1677,7 +1684,7 @@
                 <button class="btn-primary" onclick="playHybridAudio('./audio/examples/${slug}.mp3', '${targetSide.wordUly}')">🔊 Listen to Word</button>
             `;
             choices = [targetSide, otherSide];
-            playHybridAudio(`./audio/examples/${slug}.mp3`, targetSide.wordUly);
+            quizSay = () => playHybridAudio(`./audio/examples/${slug}.mp3`, targetSide.wordUly);
         } else if (quizMode === 'pronoun') {
             correctItem = dueItem || PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
             questionEl.innerHTML = `Which Uyghur pronoun means <strong>"${correctItem.en}"</strong>?`;
@@ -1733,6 +1740,18 @@
             }
         }
 
+        if (quizMode !== 'pairs') {
+            const target = correctItem;
+            quizSay = (quizMode === 'letter' || quizMode === 'form')
+                ? () => playHybridAudio(`./audio/letters/${audioName(target.uly)}.mp3`, target.words[0].uly)
+                : () => speakUyghurPhrase(target.uly.split('/')[0].trim());
+            const listen = document.createElement('button');
+            listen.className = 'btn-primary';
+            listen.textContent = '🔊 Listen';
+            listen.onclick = playQuizSound;
+            questionEl.append(document.createElement('br'), listen);
+        }
+
         choices.sort(() => Math.random() - 0.5);
 
         choices.forEach(c => {
@@ -1754,12 +1773,6 @@
                     feedbackEl.textContent = quizMode === 'pairs'
                         ? `توغرا! ${c.word} (${c.wordUly} — ${c.en})`
                         : "توغرا! ناھايىتى ياخشى! (Correct!)";
-                    if (quizMode === 'pairs') {
-                        playHybridAudio(`./audio/examples/${audioName(c.wordUly)}.mp3`, c.wordUly);
-                    } else {
-                        const spoken = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uly.split('/')[0].trim() : c.words[0].uly;
-                        speakUyghurPhrase(spoken);
-                    }
                     if (quizStreak > 0 && quizStreak % 5 === 0) {
                         setTimeout(() => openCelebration(
                             `${quizStreak} in a Row!`,
@@ -1785,6 +1798,7 @@
             };
             optionsEl.appendChild(btn);
         });
+        playQuizSound();
     }
 
     // Everyday Traditions & Words 12-Item Illustrated Deck (cropped hand-painted artwork from cultural-poster.jpg)
