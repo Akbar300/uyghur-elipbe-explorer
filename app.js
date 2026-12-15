@@ -1058,6 +1058,11 @@
     let readingSubMode = 'packs';
     let currentReadingDoc = null;
 
+    // Friendly pack name: use the curated title when present, else the file name without the PDF clutter
+    function readingDocTitle(doc) {
+        return doc.title || String(doc.filename || '').replace(/\.pdf$/i, '').replace(/_/g, ' ');
+    }
+
     const READING_CAT_LABELS = {
         all: 'ھەممىسى (All)',
         fast_literacy_vocab: 'تېز ساۋات (Levels 5–6)',
@@ -1169,9 +1174,9 @@
             const btn = document.createElement('button');
             const isSel = currentReadingDoc && currentReadingDoc.id === doc.id;
             btn.className = `doc-item-btn ${isSel ? 'active' : ''}`;
-            const cleanName = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+            const cleanName = readingDocTitle(doc);
             btn.innerHTML = `
-                <span class="doc-item-title uy-text">${cleanName}</span>
+                <span class="doc-item-title uy-text" dir="auto">${cleanName}</span>
                 <span class="doc-item-meta">${doc.focus || doc.category}</span>
             `;
             btn.onclick = () => {
@@ -1212,7 +1217,7 @@
     // Practice packs with "sections" (see scripts/build_sections.py) show on one page, grouped by kind
     function renderReadingSections(doc) {
         const content = document.getElementById('reading-content');
-        document.getElementById('reading-doc-title').textContent = doc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+        document.getElementById('reading-doc-title').textContent = readingDocTitle(doc);
         document.getElementById('reading-doc-info').textContent = READING_CAT_LABELS[doc.category] || doc.category;
         document.getElementById('reading-page-controls').innerHTML = '';
         content.innerHTML = '';
@@ -1297,7 +1302,7 @@
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
         // Everything scrolls on one page; rhyme sheets keep one block per printed sheet
-        const cleanTitle = currentReadingDoc.filename.replace(/\.pdf$/i, '').replace(/_/g, ' ');
+        const cleanTitle = readingDocTitle(currentReadingDoc);
         document.getElementById('reading-doc-title').textContent = cleanTitle;
         document.getElementById('reading-doc-info').textContent =
             `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`;
