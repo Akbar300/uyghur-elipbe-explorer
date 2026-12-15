@@ -212,7 +212,7 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=8')).json();
+            DATA = await (await fetch('./data/word_path.json?v=9')).json();
             buildLessons();
         } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Try the Practice sheets tab.</p>'; return; }
         renderMap();
