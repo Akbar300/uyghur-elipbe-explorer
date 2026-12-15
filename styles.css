@@ -2297,6 +2297,10 @@
         }
 
         /* Script Converter Section */
+        #voice-panel:not([hidden]) {
+            display: flex;
+        }
+
         .converter-card {
             background: var(--bg-secondary);
             border: 1px solid var(--border-color);
@@ -2617,3 +2621,8 @@
                 font-size: 0.8rem;
             }
         }
+
+/* seven letters per row must fit a small phone */
+@media (max-width: 700px) {
+    #kbd-panel .ug-keyboard .ug-keyboard__key { min-width: 0; flex-basis: 36px; }
+}

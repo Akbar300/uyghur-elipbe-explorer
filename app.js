@@ -589,6 +589,7 @@
     // and Anadil Warm (audio/soft/examples/ Anadil words + Anadil sentences, native fallback for letters & bala)
     // One shared player, so rapid taps never overlap
     const player = new Audio();
+    const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
     let playRequest = 0;
     let currentVoice = localStorage.getItem('uyghurVoice') || 'native';
 
@@ -688,6 +689,11 @@
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         player.pause();
 
+        if (window.anatilVoice?.enabled()) {
+            player.src = SILENCE;
+            player.play().catch(() => {}); // unlocks the player while the tap is still "fresh" (iOS)
+        }
+
         // 1. Try matching pre-recorded phrase or single-word MP3 immediately (keeps user gesture active)
         const slug = audioName(ulyText);
         if (slug) {
@@ -707,7 +713,20 @@
             if (request !== playRequest) return;
         }
 
-        // 2. If running locally with serve.py, try local /tts endpoint
+        // 2. In-browser voice: works offline and on the live site, no server needed
+        if (window.anatilVoice?.enabled()) {
+            const blob = await anatilVoice.synth(text);
+            if (request !== playRequest) return;
+            if (blob) {
+                if (player.src.startsWith('blob:')) URL.revokeObjectURL(player.src);
+                player.src = URL.createObjectURL(blob);
+                player.playbackRate = isSlow ? 0.75 : 1.0;
+                player.play().catch(() => {});
+                return;
+            }
+        }
+
+        // 3. If running locally with serve.py, try local /tts endpoint
         const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
         if (isLocal) {
             try {

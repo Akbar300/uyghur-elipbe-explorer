@@ -11,3 +11,4 @@ private_data/
 audio_preview.html
 *.before-server.*
 private/
+voice/sample.wav

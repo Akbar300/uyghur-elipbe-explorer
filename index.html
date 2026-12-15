@@ -368,6 +368,18 @@
                     <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
                         <button class="btn-primary" onclick="speakCustomText()">🔊 <span class="uy-text">ئوقۇپ بېرىش</span> (Read Aloud)</button>
                         <button class="btn-secondary" onclick="copyConverted('uly-output')">Copy ULY</button>
+                        <button id="kbd-toggle" class="btn-secondary" aria-pressed="false">⌨️ <span class="uy-text">كۇنۇپكا تاختىسى</span> (Keyboard)</button>
+                    </div>
+                    <div id="kbd-panel" hidden style="margin-top:10px;">
+                        <div id="kbd-keys"></div>
+                        <small dir="ltr" style="display:block; text-align:left; color:var(--text-secondary);">Keyboard: UyghurCommunity (MIT).</small>
+                    </div>
+                    <div id="voice-panel" hidden style="margin-top:10px; flex-direction:row; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <button id="voice-enable" class="btn-secondary" onclick="anatilVoice.enable()">Enable Voice</button>
+                        <button id="voice-save" class="btn-secondary" hidden onclick="anatilVoice.save()">Save WAV</button>
+                        <progress id="voice-progress" max="100" hidden></progress>
+                        <span id="voice-status" role="status" style="font-size:0.83rem; color:var(--text-secondary);"></span>
+                        <small dir="ltr" style="width:100%; text-align:left; color:var(--text-secondary);">Voice: Meta MMS, fine-tuned by ixxan (CC BY-NC 4.0).</small>
                     </div>
                 </div>
                 <div class="converted-outputs">
@@ -503,5 +515,7 @@
 
     <script src="data.js"></script>
     <script src="app.js"></script>
+    <script src="tts/voice-client.js"></script>
+    <script type="module" src="keyboard.js"></script>
 </body>
 </html>
