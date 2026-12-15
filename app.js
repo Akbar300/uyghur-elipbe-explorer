@@ -1032,9 +1032,13 @@
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         player.pause();
 
-        // 1. Try pre-recorded word MP3 (respecting voice switcher), then phrase MP3
+        // 1. Try pre-recorded word MP3 (respecting voice switcher), then phrase MP3.
+        // Anadil phrase clips (audio/soft/phrases) play when "Anadil Warm" is chosen, and for lines
+        // with ڭ (ng), which Anadil says much better; if a line has none, the original plays.
         if (slug) {
-            for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, `./audio/phrases/${slug}.mp3`]) {
+            const wantsAnadil = currentVoice === 'soft' || cleanText.includes('ڭ');
+            const phraseCandidates = [...(wantsAnadil ? [`./audio/soft/phrases/${slug}.mp3`] : []), `./audio/phrases/${slug}.mp3`];
+            for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, ...phraseCandidates]) {
                 try {
                     player.src = candidate;
                     player.playbackRate = isSlow ? 0.75 : 1.0;
