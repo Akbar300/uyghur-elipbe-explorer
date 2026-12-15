@@ -869,7 +869,7 @@
     function loadKidPics(themeKey) {
         if (kidPics !== null) return;
         kidPics = {};
-        fetch('./data/word_path.json?v=13').then(r => r.json()).then(d => {
+        fetch('./data/word_path.json?v=14').then(r => r.json()).then(d => {
             d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
             renderKidsTheme(themeKey);
         }).catch(() => {});
@@ -1080,9 +1080,22 @@
         return doc.title || String(doc.filename || '').replace(/\.pdf$/i, '').replace(/_/g, ' ');
     }
 
+
+    // Every card shows the Uyghur name first (large) and the English name under it (small)
+    function readingDocNames(doc) {
+        const iso = t => String(t || '').replace(/[\u2066-\u2069]/g, '');
+        let fn = iso(doc.filename).replace(/\.pdf$/i, '').trim();
+        let en = iso(doc.title);
+        const m = fn.match(/^(.*?)\s*\(([^()]*[A-Za-z][^()]*)\)\s*$/);
+        if (m) { fn = m[1].trim(); if (!en) en = m[2].trim(); }
+        fn = fn.replace(/[()]/g, ' ').replace(/_+/g, ' ').replace(/(^|[^0-9])-+/g, '$1 ').replace(/\s+/g, ' ').trim();
+        if (!/[\u0600-\u06FF]/.test(fn)) { en = en || fn; fn = ''; }
+        return { uy: fn, en: en || '' };
+    }
+
     const READING_CAT_LABELS = {
         all: 'ھەممىسى (All)',
-        fast_literacy_vocab: 'تېز ساۋات (Levels 5–6)',
+        fast_literacy_vocab: 'تېز ساۋات چىقىرىش (Levels 5–6)',
         syllable_and_word_lists: 'بوغۇم ۋە سۆز (Word Lists)',
         words_and_sentences: 'سۆز ۋە جۈملە (Sentences)',
         letter_rhymes_and_exercises: 'قوشاقلار (Rhymes)',
@@ -1135,8 +1148,10 @@
                 const practiceCount = readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises').length;
                 const rhymeCount = readingDocs.length - practiceCount;
                 const subEl = document.getElementById('reading-subtitle');
-                subEl.dataset.packs = `${practiceCount} syllable-colored reading packs + ${rhymeCount} rhyme sheets (CV ladders, graded Level 1–2 sentences & Levels 5–6 vocab). Tap any card to listen!`;
-                if (readingSubMode === 'packs' || readingSubMode === 'rhymes') subEl.textContent = subEl.dataset.packs;
+                subEl.dataset.packs = `${practiceCount} reading packs: syllable ladders, word lists, sentences and Levels 5–6. Tap any card to listen!`;
+                subEl.dataset.rhymes = `${rhymeCount} rhyme sheets, one per letter, plus the poems. Tap any card to listen!`;
+                if (readingSubMode === 'packs') subEl.textContent = subEl.dataset.packs;
+                if (readingSubMode === 'rhymes') subEl.textContent = subEl.dataset.rhymes;
             } else {
                 readingDocs = buildBuiltInReadingDocs();
             }
@@ -1192,10 +1207,10 @@
             const btn = document.createElement('button');
             const isSel = currentReadingDoc && currentReadingDoc.id === doc.id;
             btn.className = `doc-item-btn ${isSel ? 'active' : ''}`;
-            const cleanName = readingDocTitle(doc);
+            const nm = readingDocNames(doc);
             btn.innerHTML = `
-                <span class="doc-item-title uy-text" dir="auto">${cleanName}</span>
-                <span class="doc-item-meta">${doc.focus || doc.category}</span>
+                <span class="doc-item-title uy-text" dir="auto">${nm.uy || nm.en}</span>
+                ${nm.uy && nm.en ? `<span class="doc-item-meta" dir="ltr">${nm.en}</span>` : ''}
             `;
             btn.onclick = () => {
                 selectReadingDoc(doc);
@@ -1320,10 +1335,10 @@
         const isEquationPack = eqLines.length >= 3 && eqLines.length >= allLines.length * 0.6;
 
         // Everything scrolls on one page; rhyme sheets keep one block per printed sheet
-        const cleanTitle = readingDocTitle(currentReadingDoc);
-        document.getElementById('reading-doc-title').textContent = cleanTitle;
+        const nmH = readingDocNames(currentReadingDoc);
+        document.getElementById('reading-doc-title').textContent = nmH.uy || nmH.en;
         document.getElementById('reading-doc-info').textContent =
-            `${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`;
+            `${nmH.uy && nmH.en ? nmH.en + ' • ' : ''}${READING_CAT_LABELS[currentReadingDoc.category] || currentReadingDoc.category} • ${isEquationPack ? eqLines.length + ' blending equations' : totalTokens + ' items'}`;
         document.getElementById('reading-page-controls').innerHTML = '';
         const chunks = isRhymeSheet ? pages.map(p => p.lines) : [allLines];
 
@@ -1518,7 +1533,7 @@
         if (sub) {
             if (!sub.dataset.packs && mode !== 'path' && mode !== 'blend') sub.dataset.packs = sub.textContent;
             sub.textContent = mode === 'path' ? 'Pick a lesson: look and listen, match the word, then read it. Level by level.'
-                : mode === 'blend' ? 'Blend consonants + vowels, build words from syllables.' : (sub.dataset.packs || sub.textContent);
+                : mode === 'blend' ? 'Blend consonants + vowels, build words from syllables.' : mode === 'rhymes' ? (sub.dataset.rhymes || sub.dataset.packs || sub.textContent) : (sub.dataset.packs || sub.textContent);
         }
         if (mode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
         if (showPacksShell) {
