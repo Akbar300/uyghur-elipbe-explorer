@@ -333,29 +333,11 @@
             : '↔ <bdi class="uy-text" dir="rtl" lang="ug">تۆت شەكىللىك</bdi> (4-Way Connecting)';
         joinFlag.classList.toggle('four-way', !item.rightJoinOnly);
 
-        // Vowels list two shapes ("plain / on a hamza seat"); show them as two labelled lines.
-        const setForm = (id, text, label) => {
-            const el = document.getElementById(id);
-            const parts = String(text).split(' / ');
-            el.textContent = parts[0];
-            if (parts.length > 1) {
-                const sub = document.createElement('small');
-                sub.className = 'form-sub';
-                sub.dir = 'ltr';
-                sub.textContent = label + ' ';
-                const seat = document.createElement('bdi');
-                seat.className = 'uy-text';
-                seat.dir = 'rtl';
-                seat.lang = 'ug';
-                seat.textContent = parts[1];
-                sub.appendChild(seat);
-                el.appendChild(sub);
-            }
-        };
-        setForm('form-iso', item.iso, 'starting a word');
+        // Vowels list two shapes ("plain / on a hamza seat"); the cards show only the seat shape
+        const seatOnly = v => String(v).split(' / ').pop();
+        document.getElementById('form-iso').textContent = seatOnly(item.iso);
         document.getElementById('form-init').textContent = item.init;
         // Medial and Final show only the hamza-seat shape (what follows a vowel)
-        const seatOnly = v => String(v).split(' / ').pop();
         document.getElementById('form-med').textContent = seatOnly(item.med);
         document.getElementById('form-fin').textContent = seatOnly(item.fin);
 
