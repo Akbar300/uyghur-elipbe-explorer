@@ -253,13 +253,16 @@
                 <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Blend consonants + vowels, build words from syllables, or read syllable-colored packs.</span>
             </div>
             <div class="panel-tabs">
-                <button class="panel-tab active" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">سۆز ۋە جۈملە</span> Practice</button>
+                <button class="panel-tab active" id="tab-reading-path" onclick="setReadingSubMode('path', this)">🧭 Learning Path</button>
+                <button class="panel-tab" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">سۆز ۋە جۈملە</span> Practice sheets</button>
                 <button class="panel-tab" id="tab-reading-rhymes" style="display:none;" onclick="setReadingSubMode('rhymes', this)">📜 <span class="uy-text">قوشاقلار</span> Rhymes</button>
                 <button class="panel-tab" id="tab-reading-blend" onclick="setReadingSubMode('blend', this)">🧩 <span class="uy-text">قوشۇپ ئوقۇش</span> Blend &amp; Build</button>
             </div>
         </div>
 
-        <div id="reading-packs-view" style="width:100%;">
+        <div id="reading-path-view" class="pth-root" style="width:100%;"><p class="pth-hint">Loading your path…</p></div>
+
+        <div id="reading-packs-view" style="display:none; width:100%;">
             <div class="filter-pills" id="reading-cat-pills" style="margin-bottom:10px;"></div>
             <div class="reading-workspace">
                 <aside class="reading-sidebar" id="reading-doc-list"></aside>
@@ -515,6 +518,7 @@
 
     <script src="data.js"></script>
     <script src="app.js"></script>
+    <script src="path.js"></script>
     <script src="tts/voice-client.js"></script>
     <script type="module" src="keyboard.js"></script>
 </body>

@@ -191,6 +191,7 @@
         if (sectionId === 'alphabet') resizeCanvas();
         if (sectionId === 'quiz') playQuizSound();
         if (sectionId === 'reading' && !readingLoaded) initReadingPractice();
+        if (sectionId === 'reading' && readingSubMode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
         scheduleHydrateSyllables();
     }
 
@@ -1055,7 +1056,7 @@
     let readingLoaded = false;
     let readingDocs = [];
     let readingCategory = 'all';
-    let readingSubMode = 'packs';
+    let readingSubMode = 'path';
     let currentReadingDoc = null;
 
     // Friendly pack name: use the curated title when present, else the file name without the PDF clutter
@@ -1494,6 +1495,9 @@
         const showPacksShell = mode === 'packs' || mode === 'rhymes';
         document.getElementById('reading-packs-view').style.display = showPacksShell ? 'block' : 'none';
         document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
+        const pathView = document.getElementById('reading-path-view');
+        if (pathView) pathView.style.display = mode === 'path' ? 'block' : 'none';
+        if (mode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
         if (showPacksShell) {
             renderReadingCatPills();
             renderReadingDocList();

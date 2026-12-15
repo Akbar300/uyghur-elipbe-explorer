@@ -2630,3 +2630,63 @@
 
 .form-box .form-sub { display:block; font-family:inherit; margin-top:4px; font-size:13px; font-weight:600; color:#6b5a4a; line-height:1.6; }
 .form-box .form-sub .uy-text { font-size:26px; color:#2f1f16; margin-inline-start:4px; }
+
+        /* ===== Reading Path (leveled, visual-first lessons) ===== */
+        .pth-root { max-width: 1100px; margin: 0 auto; }
+        .pth-hint { color: var(--text-secondary); font-size: .95rem; margin: 6px 0 12px; text-align: center; direction: ltr; }
+        .pth-top { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-bottom: 14px; direction: ltr; }
+        .pth-next { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 18px; cursor: pointer;
+            background: linear-gradient(135deg, var(--accent-primary), #8e2a30); color: #fff; box-shadow: var(--shadow-md); }
+        .pth-next-ic { font-size: 2.6rem; background: rgba(255,255,255,.18); border-radius: 16px; width: 66px; height: 66px; display: grid; place-items: center; }
+        .pth-kicker { font-size: .74rem; letter-spacing: .08em; text-transform: uppercase; opacity: .85; font-weight: 700; }
+        .pth-next-t { font-size: 1.35rem; font-weight: 800; }
+        .pth-sub { font-size: .82rem; opacity: .9; }
+        .pth-go { margin-left: auto; background: #fff !important; color: var(--accent-primary) !important; font-weight: 800; }
+        .pth-score { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 18px; padding: 10px 16px; text-align: center; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+        .pth-score b { font-size: 1.4rem; color: var(--accent-secondary); } .pth-score span { font-size: .78rem; color: var(--text-secondary); }
+        .pth-warm { display: flex; gap: 6px; margin-top: 4px; } .pth-warm button { padding: 4px 9px; font-size: .78rem; }
+        .pth-ladder { display: flex; flex-direction: column; gap: 10px; direction: ltr; position: relative; }
+        .pth-level { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 18px; overflow: hidden; box-shadow: var(--shadow-sm); }
+        .pth-level.open { border-color: var(--accent-secondary); }
+        .pth-level-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: none; border: 0; cursor: pointer; text-align: left; color: var(--text-primary); font: inherit; }
+        .pth-num { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1.15rem; color: #fff; background: var(--accent-teal); flex: none; }
+        .pth-lt { display: flex; flex-direction: column; flex: 1; } .pth-lt b { font-size: 1.08rem; } .pth-lt small { color: var(--text-secondary); }
+        .pth-thumbs { display: flex; gap: -6px; } .pth-thumbs img, .pth-thumbs i { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; border: 2px solid var(--bg-secondary); margin-left: -8px; background: var(--bg-accent-soft); font-style: normal; display: grid; place-items: center; font-size: 1.3rem; }
+        .pth-lstars { font-weight: 700; color: var(--accent-secondary); font-size: .88rem; white-space: nowrap; } .pth-chev { color: var(--text-secondary); }
+        .pth-lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; padding: 4px 16px 16px; }
+        .pth-lesson { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px; border-radius: 16px; background: var(--bg-primary); border: 1.5px solid var(--border-color); cursor: pointer; color: var(--text-primary); font: inherit; transition: transform .15s, border-color .15s; }
+        .pth-lesson:hover { transform: translateY(-2px); border-color: var(--accent-primary); }
+        .pth-lesson.next { border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(184,51,58,.18); }
+        .pth-lesson.done { background: var(--bg-accent-soft); }
+        .pth-li { font-size: 2rem; } .pth-lesson small { color: var(--text-secondary); }
+        .pth-st { color: var(--accent-secondary); letter-spacing: 2px; font-size: .95rem; } .pth-st i { color: var(--border-color); font-style: normal; }
+        .pth-lh { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; direction: ltr; }
+        .pth-lt2 { display: flex; flex-direction: column; flex: 1; } .pth-lt2 b { font-size: 1.2rem; } .pth-lt2 small { color: var(--text-secondary); }
+        .pth-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pth-step { padding: 5px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700; background: var(--bg-accent-soft); color: var(--text-secondary); }
+        .pth-step.on { background: var(--accent-primary); color: #fff; } .pth-step.ok { background: var(--accent-teal); color: #fff; }
+        .pth-body { direction: ltr; }
+        .pth-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+        .pth-grid.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+        .pth-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; border-radius: 18px; background: var(--bg-secondary); border: 1.5px solid var(--border-color); cursor: pointer; font: inherit; color: var(--text-primary); box-shadow: var(--shadow-sm); transition: transform .15s; }
+        .pth-card:hover { transform: translateY(-3px); } .pth-card.heard { border-color: var(--accent-teal); }
+        .pth-spk { position: absolute; top: 8px; right: 10px; opacity: .55; }
+        .pth-vis { width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--bg-accent-soft); display: grid; place-items: center; max-width: 220px; }
+        .pth-vis.big { width: 230px; max-width: 60vw; } .pth-vis img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .pth-vis.emoji span { font-size: 4.2rem; } .pth-vis.big.emoji span { font-size: 6rem; }
+        .pth-vis.text { aspect-ratio: auto; min-height: 70px; padding: 10px; } .pth-vis.text span { font-weight: 700; color: var(--text-secondary); text-align: center; }
+        .pth-word { font-size: 2rem; line-height: 1.5; text-align: center; } .pth-word.long { font-size: 1.35rem; }
+        .pth-uly { font-weight: 700; color: var(--accent-teal); } .pth-en { font-size: .88rem; color: var(--text-secondary); text-align: center; }
+        .pth-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; color: var(--text-secondary); font-weight: 700; }
+        .pth-q { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 6px 0 20px; }
+        .pth-qn { color: var(--text-secondary); font-weight: 700; } .pth-qvis { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .pth-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; width: 100%; max-width: 760px; }
+        .pth-opt { padding: 12px 8px; border-radius: 16px; border: 2px solid var(--border-color); background: var(--bg-secondary); cursor: pointer; color: var(--text-primary); font: inherit; }
+        .pth-opt:hover:not(:disabled) { border-color: var(--accent-primary); }
+        .pth-opt.ok { border-color: #2e8b57; background: rgba(46,139,87,.14); } .pth-opt.bad { border-color: #c0392b; background: rgba(192,57,43,.12); animation: pthshake .3s; }
+        @keyframes pthshake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+        .pth-read { padding: 20px 10px; } .pth-read .pth-word { font-size: 3.2rem; } .pth-read .pth-word.long { font-size: 1.8rem; }
+        .pth-reveal { min-height: 40px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .pth-acts { display: flex; gap: 10px; } .pth-done { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .pth-big { font-size: 4rem; } .pth-stars { font-size: 2rem; margin: 0; }
+        @media (max-width: 700px) { .pth-top { grid-template-columns: 1fr; } .pth-thumbs { display: none; } }
