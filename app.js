@@ -354,8 +354,10 @@
         };
         setForm('form-iso', item.iso, 'starting a word');
         document.getElementById('form-init').textContent = item.init;
-        setForm('form-med', item.med, 'after a vowel');
-        setForm('form-fin', item.fin, 'after a vowel');
+        // Medial and Final show only the hamza-seat shape (what follows a vowel)
+        const seatOnly = v => String(v).split(' / ').pop();
+        document.getElementById('form-med').textContent = seatOnly(item.med);
+        document.getElementById('form-fin').textContent = seatOnly(item.fin);
 
         // Reset active form highlight to Isolated
         document.querySelectorAll('.forms-grid .form-box').forEach((box, i) => {
