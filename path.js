@@ -8,7 +8,7 @@ const PathUI = (() => {
         { n: 5, name: 'Little phrases', tip: 'Two or three words' },
         { n: 6, name: 'Sentences', tip: 'Full sentences' }
     ];
-    const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','weather','questions','position','time','greetings','opposites','actions','feelings','travel','culture','letters','talk'];
+    const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','weather','questions','position','time','greetings','opposites','actions','feelings','travel','places','jobs','sports','kitchen','tech','materials','culture','letters','talk'];
     const KEY = 'anatilPath', KEY_EN = 'anatilPathEn';
     let showEn = true; try { showEn = localStorage.getItem(KEY_EN) !== '0'; } catch {}
     const SETS = ['numbers', 'colors', 'shapes', 'days', 'months', 'ordinals', 'questions', 'position', 'weather']; // closed sets stay together in Level 1, whatever their syllable count
@@ -212,7 +212,7 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=18')).json();
+            DATA = await (await fetch('./data/word_path.json?v=19')).json();
             buildLessons();
         } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Try the Practice sheets tab.</p>'; return; }
         renderMap();
