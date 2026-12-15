@@ -853,7 +853,7 @@
             const slug = audioName(item.uly.split('/')[0]);
             card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly.split('/')[0].trim());
             card.innerHTML = `
-                <div class="kid-emoji">${item.emoji}</div>
+                ${kidPic(item, themeKey)}
                 <div class="kid-uy uy-text">${formatUyghurHTML(item.uy)}</div>
                 <div class="kid-uly">${item.uly}</div>
                 <div class="kid-en">${item.en}</div>
@@ -862,6 +862,22 @@
         });
         container.appendChild(grid);
         scheduleHydrateSyllables();
+    }
+
+    // Gemini pictures from the Learning Path data, matched by Uyghur word or English name; emoji stays as fallback.
+    let kidPics = null;
+    function loadKidPics(themeKey) {
+        if (kidPics !== null) return;
+        kidPics = {};
+        fetch('./data/word_path.json?v=11').then(r => r.json()).then(d => {
+            d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
+            renderKidsTheme(themeKey);
+        }).catch(() => {});
+    }
+    function kidPic(item, themeKey) {
+        loadKidPics(themeKey);
+        const p = kidPics && (kidPics['u:' + item.uy] || kidPics['e:' + item.en.toLowerCase().replace(/ \(.*\)$/, '')]);
+        return p ? `<div class="kid-emoji"><img class="kid-pic" src="assets/words/${p}.webp" alt="" loading="lazy"></div>` : `<div class="kid-emoji">${item.emoji}</div>`;
     }
 
     function filterKidsTheme(themeKey, btn) {

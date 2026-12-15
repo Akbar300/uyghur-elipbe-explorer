@@ -2700,3 +2700,5 @@
         .pth-lh .pth-steps { align-items: center; }
         .pth-card .pth-vis.emoji span { font-size: 3.6rem; }
         .pth-grid.wide { align-items: start; }
+
+.kid-pic{width:96px;height:96px;object-fit:cover;border-radius:14px;display:block;margin:0 auto}
