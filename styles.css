@@ -2626,3 +2626,6 @@
 @media (max-width: 700px) {
     #kbd-panel .ug-keyboard .ug-keyboard__key { min-width: 0; flex-basis: 36px; }
 }
+
+.form-box .form-sub { display:block; font-family:inherit; margin-top:4px; font-size:13px; font-weight:600; color:#6b5a4a; line-height:1.6; }
+.form-box .form-sub .uy-text { font-size:26px; color:#2f1f16; margin-inline-start:4px; }

@@ -333,10 +333,29 @@
             : '↔ <bdi class="uy-text" dir="rtl" lang="ug">تۆت شەكىللىك</bdi> (4-Way Connecting)';
         joinFlag.classList.toggle('four-way', !item.rightJoinOnly);
 
-        document.getElementById('form-iso').textContent = item.iso;
+        // Vowels list two shapes ("plain / on a hamza seat"); show them as two labelled lines.
+        const setForm = (id, text, label) => {
+            const el = document.getElementById(id);
+            const parts = String(text).split(' / ');
+            el.textContent = parts[0];
+            if (parts.length > 1) {
+                const sub = document.createElement('small');
+                sub.className = 'form-sub';
+                sub.dir = 'ltr';
+                sub.textContent = label + ' ';
+                const seat = document.createElement('bdi');
+                seat.className = 'uy-text';
+                seat.dir = 'rtl';
+                seat.lang = 'ug';
+                seat.textContent = parts[1];
+                sub.appendChild(seat);
+                el.appendChild(sub);
+            }
+        };
+        setForm('form-iso', item.iso, 'starting a word');
         document.getElementById('form-init').textContent = item.init;
-        document.getElementById('form-med').textContent = item.med;
-        document.getElementById('form-fin').textContent = item.fin;
+        setForm('form-med', item.med, 'after a vowel');
+        setForm('form-fin', item.fin, 'after a vowel');
 
         // Reset active form highlight to Isolated
         document.querySelectorAll('.forms-grid .form-box').forEach((box, i) => {
