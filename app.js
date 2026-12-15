@@ -1118,14 +1118,15 @@
                 readingDocs = data.documents;
                 const practiceCount = readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises').length;
                 const rhymeCount = readingDocs.length - practiceCount;
-                document.getElementById('reading-subtitle').textContent =
-                    `${practiceCount} syllable-colored reading packs + ${rhymeCount} rhyme sheets (CV ladders, graded Level 1–2 sentences & Levels 5–6 vocab). Tap any card to listen!`;
+                const subEl = document.getElementById('reading-subtitle');
+                subEl.dataset.packs = `${practiceCount} syllable-colored reading packs + ${rhymeCount} rhyme sheets (CV ladders, graded Level 1–2 sentences & Levels 5–6 vocab). Tap any card to listen!`;
+                if (readingSubMode === 'packs' || readingSubMode === 'rhymes') subEl.textContent = subEl.dataset.packs;
             } else {
                 readingDocs = buildBuiltInReadingDocs();
             }
         } catch {
             readingDocs = buildBuiltInReadingDocs();
-            document.getElementById('reading-subtitle').textContent =
+            document.getElementById('reading-subtitle').dataset.packs =
                 'Syllable-colored reading practice built from all 32 letters & everyday sentences. Tap any card to listen!';
         }
         const hasRhymes = readingDocs.some(d => d.category === 'letter_rhymes_and_exercises');
@@ -1497,6 +1498,12 @@
         document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
         const pathView = document.getElementById('reading-path-view');
         if (pathView) pathView.style.display = mode === 'path' ? 'block' : 'none';
+        const sub = document.getElementById('reading-subtitle');
+        if (sub) {
+            if (!sub.dataset.packs && mode !== 'path' && mode !== 'blend') sub.dataset.packs = sub.textContent;
+            sub.textContent = mode === 'path' ? 'Pick a lesson: look and listen, match the word, then read it. Level by level.'
+                : mode === 'blend' ? 'Blend consonants + vowels, build words from syllables.' : (sub.dataset.packs || sub.textContent);
+        }
         if (mode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
         if (showPacksShell) {
             renderReadingCatPills();

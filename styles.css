@@ -2695,3 +2695,8 @@
         .pth-acts { display: flex; gap: 10px; } .pth-done { text-align: center; padding: 30px 10px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
         .pth-big { font-size: 4rem; } .pth-stars { font-size: 2rem; margin: 0; }
         @media (max-width: 700px) { .pth-top { grid-template-columns: 1fr; } .pth-thumbs { display: none; } }
+
+        .pth-en-btn { padding: 4px 10px; font-size: .78rem; white-space: nowrap; }
+        .pth-lh .pth-steps { align-items: center; }
+        .pth-card .pth-vis.emoji span { font-size: 3.6rem; }
+        .pth-grid.wide { align-items: start; }
