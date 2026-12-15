@@ -1687,7 +1687,8 @@
             border: 2px solid var(--border-color);
             width: 116px;
             height: 116px;
-            border-radius: 22px;
+            border-radius: 50%;
+            border: 3px solid var(--accent-primary);
             display: flex;
             align-items: center;
             justify-content: center;
