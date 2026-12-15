@@ -337,8 +337,8 @@
         const seatOnly = v => String(v).split(' / ').pop();
         document.getElementById('form-iso').textContent = seatOnly(item.iso);
         document.getElementById('form-init').textContent = item.init;
-        // Medial and Final show only the hamza-seat shape (what follows a vowel)
-        document.getElementById('form-med').textContent = seatOnly(item.med);
+        // Medial is the plain joining shape; Final is the hamza-seat shape
+        document.getElementById('form-med').textContent = String(item.med).split(' / ')[0];
         document.getElementById('form-fin').textContent = seatOnly(item.fin);
 
         // Reset active form highlight to Isolated
