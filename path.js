@@ -68,7 +68,15 @@ const PathUI = (() => {
         return out.filter(c => c.length >= 3);
     }
 
-    function play(x) { x.a ? playHybridAudio('./' + x.a, uly(x)) : speakUyghurPhrase(uly(x)); }
+    // Voice switch: "Anadil Warm" prefers the Anadil clip (a2) when a word has both; "Clear Native" keeps the main clip (a).
+    function clipFor(x) {
+        const soft = typeof currentVoice !== 'undefined' && currentVoice === 'soft';
+        return (soft && x.a2) ? x.a2 : x.a;
+    }
+    function play(x) {
+        const p = clipFor(x);
+        p ? playHybridAudio('./' + p, uly(x)) : speakUyghurPhrase(uly(x));
+    }
     window.__pathPlay = i => { const x = (cur ? cur.items : [])[i]; if (x) play(x); };
 
     function visual(x, big) {
