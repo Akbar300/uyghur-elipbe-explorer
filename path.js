@@ -81,12 +81,14 @@ const PathUI = (() => {
 
     function visual(x, big) {
         const cls = 'pth-vis' + (big ? ' big' : '');
-        if (x.p) return `<div class="${cls}"><img src="assets/words/${x.p}.webp" alt="${esc(x.e)}" loading="lazy"></div>`;
-        if (x.m) return `<div class="${cls} emoji"><span>${x.m}</span></div>`;
+        if (!textOnly(x) && x.p) return `<div class="${cls}"><img src="assets/words/${x.p}.webp" alt="${esc(x.e)}" loading="lazy"></div>`;
+        if (!textOnly(x) && x.m) return `<div class="${cls} emoji"><span>${x.m}</span></div>`;
         if (!showEn) return `<div class="${cls} emoji"><span>🔊</span></div>`;
         return `<div class="${cls} text"><span dir="ltr">${esc(x.e)}</span></div>`;
     }
-    const noPic = x => !x.p && !x.m;
+    // Sentences (3+ words) are shown as plain text cards: no emoji or picture, just the Uyghur, the Latin and the English.
+    const textOnly = x => wordCount(x) >= 3;
+    const noPic = x => textOnly(x) || (!x.p && !x.m);
     const enLine = x => showEn ? `<div class="pth-en">${esc(x.e)}</div>` : '';
     const enBtn = () => `<button class="btn-secondary pth-en-btn" type="button" onclick="PathUI.toggleEn()" title="Show or hide the English labels">🌐 English: ${showEn ? 'on' : 'off'}</button>`;
     const wordHTML = x => `<div class="pth-word uy-text ${wordCount(x) > 1 ? 'long' : ''}" dir="rtl" lang="ug">${formatUyghurHTML(x.u, true)}</div>`;
@@ -148,9 +150,9 @@ const PathUI = (() => {
     function renderLesson() { stage === 1 ? stage1() : stage === 2 ? stage2() : stage3(); }
 
     function stage1() {
-        const cards = cur.items.map((x, i) => `<button type="button" class="pth-card ${cur.heard.has(i) ? 'heard' : ''}" onclick="PathUI.hear(${i}, this)">
+        const cards = cur.items.map((x, i) => `<button type="button" class="pth-card ${textOnly(x) ? 'sent' : ''} ${cur.heard.has(i) ? 'heard' : ''}" onclick="PathUI.hear(${i}, this)">
             ${noPic(x) ? '' : visual(x)}${wordHTML(x)}<div class="pth-uly">${esc(uly(x))}</div>${enLine(x)}<span class="pth-spk">🔊</span></button>`).join('');
-        shell(`<p class="pth-hint">Tap each card to hear it. Look at the picture, then at the word.</p>
+        shell(`<p class="pth-hint">${cur.items.every(textOnly) ? 'Tap each card to hear the sentence. Read along as you listen.' : 'Tap each card to hear it. Look at the picture, then at the word.'}</p>
             <div class="pth-grid ${cur.level >= 5 ? 'wide' : ''}">${cards}</div>
             <div class="pth-foot"><span id="pth-heard">Heard ${cur.heard.size}/${cur.items.length}</span>
             <button class="btn-primary" type="button" onclick="PathUI.go(2)">Ready to match ▶</button></div>`);

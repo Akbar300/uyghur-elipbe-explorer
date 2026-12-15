@@ -2700,5 +2700,10 @@
         .pth-lh .pth-steps { align-items: center; }
         .pth-card .pth-vis.emoji span { font-size: 3.6rem; }
         .pth-grid.wide { align-items: start; }
+        .pth-card.sent { gap: 8px; padding: 16px 14px 28px; text-align: center; justify-content: center; }
+        .pth-card.sent .pth-word { font-size: 1.7rem; line-height: 1.9; }
+        .pth-card.sent .pth-uly { font-size: .95rem; font-weight: 600; color: var(--accent-teal); }
+        .pth-card.sent .pth-en { font-size: .9rem; opacity: .8; }
+        .pth-grid.wide:has(.pth-card.sent) { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 
 .kid-pic{width:96px;height:96px;object-fit:cover;border-radius:14px;display:block;margin:0 auto}
