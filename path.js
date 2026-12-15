@@ -8,10 +8,10 @@ const PathUI = (() => {
         { n: 5, name: 'Little phrases', tip: 'Two or three words' },
         { n: 6, name: 'Sentences', tip: 'Full sentences' }
     ];
-    const GROUP_ORDER = ['family','colors','numbers','shapes','days','animals','food','body','clothes','home','nature','actions','feelings','travel','culture','letters','talk'];
+    const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','time','greetings','opposites','actions','feelings','travel','culture','letters','talk'];
     const KEY = 'anatilPath', KEY_EN = 'anatilPathEn';
     let showEn = true; try { showEn = localStorage.getItem(KEY_EN) !== '0'; } catch {}
-    const SETS = ['numbers', 'colors', 'shapes', 'days']; // closed sets stay together in Level 1, whatever their syllable count
+    const SETS = ['numbers', 'colors', 'shapes', 'days', 'months', 'ordinals']; // closed sets stay together in Level 1, whatever their syllable count
     let DATA = null, LESSONS = [], prog = {}, view = 'map', openLevel = null;
     let cur = null, stage = 1, q = null;
 
@@ -47,11 +47,11 @@ const PathUI = (() => {
                 const list = groups[g] || [];
                 if (g === 'numbers') {
                     list.sort((a, b) => a.n - b.n);
-                    [['Numbers 0–10', list.filter(x => x.n <= 10)], ['Bigger numbers', list.filter(x => x.n > 10)]].forEach(([t, c], i) => c.length && LESSONS.push({
+                    [['Numbers 0–10', list.filter(x => x.n <= 10)], ['Numbers 11–20', list.filter(x => x.n > 10 && x.n <= 20)], ['Tens and hundreds', list.filter(x => x.n > 20)]].forEach(([t, c], i) => c.length && LESSONS.push({
                         id: `L${L.n}-numbers-${i + 1}`, level: L.n, group: g, icon: DATA.groups[g].i, title: t, items: c }));
                     return;
                 }
-                if (['colors', 'shapes', 'days'].includes(g)) { if (list.length) LESSONS.push({ id: `L${L.n}-${g}-1`, level: L.n, group: g, icon: DATA.groups[g].i, title: DATA.groups[g].n, items: list }); return; }
+                if (['colors', 'shapes', 'days', 'months', 'ordinals'].includes(g)) { if (list.length) LESSONS.push({ id: `L${L.n}-${g}-1`, level: L.n, group: g, icon: DATA.groups[g].i, title: DATA.groups[g].n, items: list }); return; }
                 if (list.length < 5) { pooled.push(...list); return; }
                 chunk(list).forEach((c, i, all) => LESSONS.push({
                     id: `L${L.n}-${g}-${i + 1}`, level: L.n, group: g, icon: DATA.groups[g].i,
@@ -212,7 +212,7 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=7')).json();
+            DATA = await (await fetch('./data/word_path.json?v=8')).json();
             buildLessons();
         } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Try the Practice sheets tab.</p>'; return; }
         renderMap();
