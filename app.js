@@ -869,7 +869,7 @@
     function loadKidPics(themeKey) {
         if (kidPics !== null) return;
         kidPics = {};
-        fetch('./data/word_path.json?v=19').then(r => r.json()).then(d => {
+        fetch('./data/word_path.json?v=20').then(r => r.json()).then(d => {
             d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
             renderKidsTheme(themeKey);
         }).catch(() => {});
