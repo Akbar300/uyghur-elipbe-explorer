@@ -111,9 +111,13 @@
             </div>
 
             <div class="control-group">
-                <label>
-                    <input type="checkbox" id="slow-toggle" onchange="toggleSpeed(this.checked)"> Slow
-                </label>
+                <label for="speed-select"><strong>Speed:</strong></label>
+                <select id="speed-select" onchange="toggleSpeed(this.value)">
+                    <option value="auto" selected>Auto (sentences slower)</option>
+                    <option value="slow">Slow</option>
+                    <option value="vslow">Very slow</option>
+                    <option value="normal">Normal</option>
+                </select>
             </div>
 
             <div class="control-group">

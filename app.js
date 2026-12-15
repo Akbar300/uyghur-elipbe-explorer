@@ -1,5 +1,6 @@
     let currentLetter = null;
     let isSlow = false;
+    let speedMode = (() => { try { return localStorage.getItem('anatilSpeed') || 'auto'; } catch { return 'auto'; } })();
     let showSyllables = true;
     let currentFilter = 'all';
     let currentKidsTheme = 'family';
@@ -584,8 +585,13 @@
         scheduleHydrateSyllables();
     }
 
-    function toggleSpeed(slow) {
-        isSlow = slow;
+    function toggleSpeed(mode) {
+        speedMode = SPEEDS[mode] ? mode : 'auto';
+        isSlow = speedMode === 'slow' || speedMode === 'vslow';
+        try { localStorage.setItem('anatilSpeed', speedMode); } catch {}
+        const sel = document.getElementById('speed-select');
+        if (sel) sel.value = speedMode;
+        if (player && !player.paused) player.playbackRate = rateFor();
     }
 
     // MP3 file name for a ULY string; keeps a/ä, e/ë, o/ö and u/ü distinct
@@ -616,12 +622,13 @@
         if (sel) sel.value = currentVoice;
     }
 
-    // Sentences (phrase clips, Learning Path sentences) play at 0.75 by default, Slow makes them 0.6.
-    // Words, letters and syllables stay at 1.0 (Slow = 0.75).
+    // Speed picker: sentences (phrase clips, Learning Path sentences) and words/letters/syllables each get a rate.
+    // Auto = sentences 0.75, words 1.0 (default). Slow = 0.6 / 0.75. Very slow = 0.5 / 0.6. Normal = 1.0 / 1.0.
+    const SPEEDS = { auto: [0.75, 1.0], slow: [0.6, 0.75], vslow: [0.5, 0.6], normal: [1.0, 1.0] };
     let playSentence = false;
     function rateFor() {
         const sent = playSentence || (player.src || '').includes('/phrases/');
-        return sent ? (isSlow ? 0.6 : 0.75) : (isSlow ? 0.75 : 1.0);
+        return SPEEDS[speedMode][sent ? 0 : 1];
     }
 
     function playHybridAudio(mp3Path, fallbackUly, sentence) {
@@ -2060,6 +2067,7 @@
     window.onload = function () {
         applyTheme(currentTheme);
         changeVoice(currentVoice);
+        toggleSpeed(speedMode);
         renderAlphabet();
         renderKidsTheme('family');
         renderPronouns();
