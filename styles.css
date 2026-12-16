@@ -1,7 +1,7 @@
         /* Verified Live UKIJ Fonts from Okyanus & UyCode Repositories */
         @font-face {
             font-family: 'UKIJ Tuz Tom';
-            src: url('fonts/UKIJTuzBB.ttf') format('truetype'),
+            src: url('fonts/UKIJTuzBB-ug.ttf') format('truetype'),
                  local('UKIJ Tuz Tom');
             font-display: swap;
         }
@@ -19,13 +19,13 @@
         }
         @font-face {
             font-family: 'UKIJ Kufi';
-            src: url('fonts/UKIJKu.ttf') format('truetype'),
+            src: url('fonts/UKIJKu-ug.ttf') format('truetype'),
                  local('UKIJ Kufi');
             font-display: swap;
         }
         @font-face {
             font-family: 'UKIJ Nasq';
-            src: url('fonts/UKIJNsq.ttf') format('truetype'),
+            src: url('fonts/UKIJNsq-ug.ttf') format('truetype'),
                  local('UKIJ Nasq');
             font-display: swap;
         }
