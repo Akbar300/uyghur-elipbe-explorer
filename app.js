@@ -1559,6 +1559,8 @@
 
     function setReadingSubMode(mode, btn) {
         readingSubMode = mode;
+        playRequest++; player.pause(); // never carry a sound over to another screen
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
         document.querySelectorAll('#section-reading .panel-tab').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
         const showPacksShell = mode === 'packs' || mode === 'rhymes';
@@ -1580,6 +1582,7 @@
             renderReadingDocList();
         }
         if ((mode === 'blend' || mode === 'build') && !blendInitialized) initBlendLab();
+        else if (mode === 'build') playBuilderAudio();
         scheduleHydrateSyllables();
     }
 
@@ -1668,7 +1671,7 @@
         document.getElementById('builder-en').textContent = `${builderTarget.en} (${builderTarget.syls.length} syllables)`;
         document.getElementById('builder-feedback').textContent = '';
         renderBuilderState();
-        playBuilderAudio();
+        if (readingSubMode === 'build') playBuilderAudio();
     }
 
     function playBuilderAudio() {
