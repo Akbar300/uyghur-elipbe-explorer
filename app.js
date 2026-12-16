@@ -192,7 +192,7 @@
         if (sectionId === 'alphabet') resizeCanvas();
         if (sectionId === 'quiz') playQuizSound();
         if (sectionId === 'reading' && !readingLoaded) initReadingPractice();
-        if (sectionId === 'reading' && readingSubMode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
+        if (sectionId === 'reading' && (readingSubMode === 'path' || readingSubMode === 'sent') && typeof PathUI !== 'undefined') PathUI.show(readingSubMode === 'sent' ? 'sent' : 'words');
         scheduleHydrateSyllables();
     }
 
@@ -901,7 +901,7 @@
     function loadKidPics(themeKey) {
         if (kidPics !== null) return;
         kidPics = {};
-        fetch('./data/word_path.json?v=21').then(r => r.json()).then(d => {
+        fetch('./data/word_path.json?v=22').then(r => r.json()).then(d => {
             d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
             renderKidsTheme(themeKey);
         }).catch(() => {});
@@ -1562,22 +1562,24 @@
         document.querySelectorAll('#section-reading .panel-tab').forEach(b => b.classList.remove('active'));
         if (btn) btn.classList.add('active');
         const showPacksShell = mode === 'packs' || mode === 'rhymes';
+        document.getElementById('reading-build-view').style.display = mode === 'build' ? 'block' : 'none';
+        if (mode === 'build') { const t = document.getElementById('tab-reading-path'); if (t) t.classList.add('active'); }
         document.getElementById('reading-packs-view').style.display = showPacksShell ? 'block' : 'none';
         document.getElementById('reading-blend-view').style.display = mode === 'blend' ? 'block' : 'none';
         const pathView = document.getElementById('reading-path-view');
-        if (pathView) pathView.style.display = mode === 'path' ? 'block' : 'none';
+        if (pathView) pathView.style.display = (mode === 'path' || mode === 'sent') ? 'block' : 'none';
         const sub = document.getElementById('reading-subtitle');
         if (sub) {
-            if (!sub.dataset.packs && mode !== 'path' && mode !== 'blend') sub.dataset.packs = sub.textContent;
+            if (!sub.dataset.packs && mode !== 'path' && mode !== 'sent' && mode !== 'build' && mode !== 'blend') sub.dataset.packs = sub.textContent;
             sub.textContent = mode === 'path' ? 'Pick a lesson: look and listen, match the word, then read it. Level by level.'
-                : mode === 'blend' ? 'Blend consonants + vowels, build words from syllables.' : mode === 'rhymes' ? (sub.dataset.rhymes || sub.dataset.packs || sub.textContent) : (sub.dataset.packs || sub.textContent);
+                : mode === 'sent' ? 'Ready after words: short phrases first, then full sentences.' : mode === 'build' ? 'Put the syllables in order.' : mode === 'blend' ? 'Put a consonant and a vowel together and hear it.' : mode === 'rhymes' ? (sub.dataset.rhymes || sub.dataset.packs || sub.textContent) : (sub.dataset.packs || sub.textContent);
         }
-        if (mode === 'path' && typeof PathUI !== 'undefined') PathUI.show();
+        if ((mode === 'path' || mode === 'sent') && typeof PathUI !== 'undefined') PathUI.show(mode === 'sent' ? 'sent' : 'words');
         if (showPacksShell) {
             renderReadingCatPills();
             renderReadingDocList();
         }
-        if (mode === 'blend' && !blendInitialized) initBlendLab();
+        if ((mode === 'blend' || mode === 'build') && !blendInitialized) initBlendLab();
         scheduleHydrateSyllables();
     }
 

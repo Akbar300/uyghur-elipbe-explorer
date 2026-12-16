@@ -258,10 +258,10 @@
                 <span id="reading-subtitle" dir="ltr" style="font-size:0.83rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate;">Pick a lesson: look and listen, match the word, then read it. Level by level.</span>
             </div>
             <div class="panel-tabs">
-                <button class="panel-tab active" id="tab-reading-path" onclick="setReadingSubMode('path', this)">🧭 Learning Path</button>
-                <button class="panel-tab" id="tab-reading-packs" onclick="setReadingSubMode('packs', this)">📚 <span class="uy-text">سۆز ۋە جۈملە</span> Practice sheets</button>
-                <button class="panel-tab" id="tab-reading-rhymes" style="display:none;" onclick="setReadingSubMode('rhymes', this)">📜 <span class="uy-text">قوشاقلار</span> Rhymes</button>
-                <button class="panel-tab" id="tab-reading-blend" onclick="setReadingSubMode('blend', this)">🧩 <span class="uy-text">قوشۇپ ئوقۇش</span> Blend &amp; Build</button>
+                <button class="panel-tab" id="tab-reading-blend" onclick="setReadingSubMode('blend', this)">1 · <span class="uy-text">بوغۇم</span> Syllables</button>
+                <button class="panel-tab active" id="tab-reading-path" onclick="setReadingSubMode('path', this)">2 · <span class="uy-text">سۆز</span> Words</button>
+                <button class="panel-tab" id="tab-reading-sent" onclick="setReadingSubMode('sent', this)">3 · <span class="uy-text">جۈملە</span> Sentences</button>
+                <button class="panel-tab" id="tab-reading-rhymes" style="display:none;" onclick="setReadingSubMode('rhymes', this)">4 · <span class="uy-text">قوشاقلار</span> Poems</button>
             </div>
         </div>
 
@@ -285,6 +285,29 @@
             </div>
         </div>
 
+        <div id="reading-build-view" style="display:none; width:100%; max-width:640px; margin:0 auto;">
+            <button type="button" class="btn-secondary" style="margin-bottom:10px;" onclick="setReadingSubMode('path', document.getElementById('tab-reading-path'))">← Words</button>
+                <!-- Build-the-Word Syllable Puzzle -->
+                <div class="blend-card">
+                    <div class="panel-header">
+                        <strong>🧩 <span class="uy-text">سۆز تۈزۈش</span> (Build the Word)</strong>
+                        <span id="builder-score" style="font-size:0.82rem; font-weight:700; color:var(--accent-primary); direction:ltr;">Solved: 0 ⭐</span>
+                    </div>
+                    <div style="text-align:center; margin-top:10px;">
+                        <div id="builder-emoji" style="font-size:3rem; line-height:1.2;">🍎</div>
+                        <div id="builder-en" style="font-size:1.05rem; font-weight:700; direction:ltr; margin:4px 0;">apple</div>
+                        <button class="btn-secondary" onclick="playBuilderAudio()">🔊 Listen Hint</button>
+                    </div>
+                    <div id="builder-answer" class="builder-answer-box uy-text">...</div>
+                    <div id="builder-chips" class="syl-tray"></div>
+                    <div id="builder-feedback" style="text-align:center; font-weight:700; min-height:22px; font-size:0.9rem;"></div>
+                    <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
+                        <button class="btn-secondary" onclick="resetBuilderAnswer()">Clear</button>
+                        <button class="btn-primary" onclick="nextBuilderWord()">Next Word →</button>
+                    </div>
+                </div>
+        </div>
+
         <div id="reading-blend-view" style="display:none; width:100%;">
             <div class="blend-grid">
                 <!-- Interactive Consonant + Vowel Blender -->
@@ -305,25 +328,6 @@
                     <div id="blend-consonants" class="blend-picker-grid"></div>
                 </div>
 
-                <!-- Build-the-Word Syllable Puzzle -->
-                <div class="blend-card">
-                    <div class="panel-header">
-                        <strong>🧩 <span class="uy-text">سۆز تۈزۈش</span> (Build the Word)</strong>
-                        <span id="builder-score" style="font-size:0.82rem; font-weight:700; color:var(--accent-primary); direction:ltr;">Solved: 0 ⭐</span>
-                    </div>
-                    <div style="text-align:center; margin-top:10px;">
-                        <div id="builder-emoji" style="font-size:3rem; line-height:1.2;">🍎</div>
-                        <div id="builder-en" style="font-size:1.05rem; font-weight:700; direction:ltr; margin:4px 0;">apple</div>
-                        <button class="btn-secondary" onclick="playBuilderAudio()">🔊 Listen Hint</button>
-                    </div>
-                    <div id="builder-answer" class="builder-answer-box uy-text">...</div>
-                    <div id="builder-chips" class="syl-tray"></div>
-                    <div id="builder-feedback" style="text-align:center; font-weight:700; min-height:22px; font-size:0.9rem;"></div>
-                    <div style="display:flex; justify-content:center; gap:8px; margin-top:8px;">
-                        <button class="btn-secondary" onclick="resetBuilderAnswer()">Clear</button>
-                        <button class="btn-primary" onclick="nextBuilderWord()">Next Word →</button>
-                    </div>
-                </div>
             </div>
         </div>
     </section>

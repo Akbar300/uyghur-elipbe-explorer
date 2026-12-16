@@ -1,13 +1,18 @@
 /* Reading Path: leveled, visual-first lessons (Look & listen -> Match -> Read it) */
 const PathUI = (() => {
     const LEVELS = [
-        { n: 1, name: 'First words', tip: 'Short words, numbers, colors, shapes and days' },
-        { n: 2, name: 'Two-part words', tip: 'Two syllables' },
-        { n: 3, name: 'Three-part words', tip: 'Three syllables' },
-        { n: 4, name: 'Long words', tip: 'Four or more syllables' },
+        { n: 1, name: 'Start here', tip: 'Short everyday words' },
+        { n: 2, name: 'One-part words', tip: 'One syllable' },
+        { n: 3, name: 'Two-part words', tip: 'Two syllables' },
+        { n: 4, name: 'Longer words', tip: 'Three or more syllables' },
         { n: 5, name: 'Little phrases', tip: 'Two or three words' },
         { n: 6, name: 'Sentences', tip: 'Full sentences' }
     ];
+    const CORE = ['family', 'colors', 'animals', 'food', 'body']; // topics a beginner meets first
+    const CORE_SIZE = 12;
+    let kind = 'words'; // 'words' = levels 1-4, 'sent' = levels 5-6
+    const inKind = l => (l.level >= 5) === (kind === 'sent');
+    const levelNo = n => kind === 'sent' ? n - 4 : n;
     const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','weather','questions','position','time','greetings','opposites','actions','feelings','travel','places','jobs','sports','kitchen','tech','materials','culture','letters','talk'];
     const KEY = 'anatilPath', KEY_EN = 'anatilPathEn';
     let showEn = true; try { showEn = localStorage.getItem(KEY_EN) !== '0'; } catch {}
@@ -21,12 +26,23 @@ const PathUI = (() => {
     const wordCount = x => x.u.trim().split(/\s+/).length;
     const clean = u => u.replace(/[^ؠ-ۿ]/g, '');
     function levelOf(x) {
-        if (SETS.includes(x.g)) return 1;
         const w = wordCount(x);
-        if (w >= 4) return 6;
-        if (w >= 2) return 5;
-        const s = splitUyghurWord(clean(x.u) || x.u).length;
-        return Math.min(s, 4);
+        if (x.s || w >= 2) {
+            if (w >= 4) return 6;
+            if (x.s || !SETS.includes(x.g)) return 5;
+        }
+        if (w === 1 && (['colors', 'shapes', 'days'].includes(x.g) || (x.g === 'numbers' && x.n <= 10))) return 1;
+        if (SETS.includes(x.g)) return 2;
+        return Math.min(splitUyghurWord(clean(x.u) || x.u).length + 1, 4);
+    }
+    // The shortest pictured words of each core topic go to "Start here".
+    function pickStarters() {
+        const syl = x => splitUyghurWord(clean(x.u) || x.u).length;
+        CORE.filter(g => g !== 'colors').forEach(g => {
+            DATA.items.filter(x => x.g === g && wordCount(x) === 1 && (x.p || x.m) && syl(x) <= 2)
+                .sort((a, b) => syl(a) - syl(b) || clean(a.u).length - clean(b.u).length)
+                .slice(0, CORE_SIZE).forEach(x => { x.lv = 1; });
+        });
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(prog)); } catch {} }
     function load() { try { prog = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { prog = {}; } }
@@ -35,7 +51,9 @@ const PathUI = (() => {
 
     function buildLessons() {
         const byLevel = {};
-        DATA.items.forEach(x => { x.lv = levelOf(x); (byLevel[x.lv] = byLevel[x.lv] || []).push(x); });
+        DATA.items.forEach(x => { x.lv = levelOf(x); });
+        pickStarters();
+        DATA.items.forEach(x => { (byLevel[x.lv] = byLevel[x.lv] || []).push(x); });
         const rank = x => (x.p ? 0 : x.m ? 1 : 2);
         LESSONS = [];
         LEVELS.forEach(L => {
@@ -95,30 +113,29 @@ const PathUI = (() => {
     const wordHTML = x => `<div class="pth-word uy-text ${wordCount(x) > 1 ? 'long' : ''}" dir="rtl" lang="ug">${formatUyghurHTML(x.u, true)}</div>`;
 
     /* ---------- map ---------- */
-    function nextLesson() { return LESSONS.find(l => !done(l.id)) || LESSONS[0]; }
+    function nextLesson() { const ls = LESSONS.filter(inKind); return ls.find(l => !done(l.id)) || ls[0]; }
     function renderMap() {
         view = 'map';
-        const total = LESSONS.length * 3, got = LESSONS.reduce((s, l) => s + stars(l.id), 0);
+        const mine = LESSONS.filter(inKind), total = mine.length * 3, got = mine.reduce((s, l) => s + stars(l.id), 0);
         const nx = nextLesson();
-        if (openLevel === null) openLevel = nx ? nx.level : 1;
+        if (openLevel === null) openLevel = nx.level;
         let h = `<div class="pth-top">
             <div class="pth-next" onclick="PathUI.open('${nx.id}')">
                 <div class="pth-next-ic">${nx.icon}</div>
-                <div><div class="pth-kicker">Next up · Level ${nx.level}</div><div class="pth-next-t">${esc(nx.title)}</div>
+                <div><div class="pth-kicker">Next up · Level ${levelNo(nx.level)}</div><div class="pth-next-t">${esc(nx.title)}</div>
                 <div class="pth-sub">${nx.items.length} words · see it, hear it, read it</div></div>
                 <button class="btn-primary pth-go" type="button">Start ▶</button>
             </div>
             <div class="pth-score"><b>⭐ ${got}</b><span>of ${total} stars</span>
-                <div class="pth-warm">${enBtn()}<button class="btn-secondary" onclick="goToSection('alphabet')">🔤 Letters</button>
-                <button class="btn-secondary" onclick="setReadingSubMode('blend', document.getElementById('tab-reading-blend'))">🧩 Blend</button></div></div>
+                <div class="pth-warm">${enBtn()}${kind === 'words' ? `<button class="btn-secondary" onclick="setReadingSubMode('build')">🧩 Build the word</button>` : ''}</div></div>
         </div><div class="pth-ladder">`;
         LEVELS.slice().forEach(L => {
-            const ls = LESSONS.filter(l => l.level === L.n); if (!ls.length) return;
+            const ls = LESSONS.filter(l => l.level === L.n && inKind(l)); if (!ls.length) return;
             const g = ls.reduce((s, l) => s + stars(l.id), 0), isOpen = openLevel === L.n;
             const thumbs = ls.flatMap(l => l.items).filter(x => x.p || x.m).slice(0, 4).map(x => x.p ? `<img src="assets/words/${x.p}.webp" alt="" loading="lazy">` : `<i>${x.m}</i>`).join('');
             h += `<section class="pth-level ${isOpen ? 'open' : ''}">
                 <button class="pth-level-head" type="button" onclick="PathUI.toggle(${L.n})">
-                    <span class="pth-num">${L.n}</span>
+                    <span class="pth-num">${levelNo(L.n)}</span>
                     <span class="pth-lt"><b>${L.name}</b><small>${L.tip} · ${ls.length} lessons</small></span>
                     <span class="pth-thumbs">${thumbs}</span>
                     <span class="pth-lstars">⭐ ${g}/${ls.length * 3}</span><span class="pth-chev">${isOpen ? '▾' : '▸'}</span>
@@ -131,7 +148,8 @@ const PathUI = (() => {
             }).join('') + `</div>`;
             h += `</section>`;
         });
-        root().innerHTML = h + `</div>`;
+        const extra = kind === 'sent' ? `<p class="pth-hint"><button class="btn-secondary" type="button" onclick="setReadingSubMode('packs')">📚 Extra practice sheets</button></p>` : '';
+        root().innerHTML = h + `</div>` + extra;
         scheduleHydrateSyllables();
     }
 
@@ -144,7 +162,7 @@ const PathUI = (() => {
     function shell(body) {
         const st = n => `<span class="pth-step ${stage === n ? 'on' : stage > n ? 'ok' : ''}">${n} ${['Look & listen', 'Match', 'Read it'][n - 1]}</span>`;
         root().innerHTML = `<div class="pth-lh"><button class="btn-secondary" type="button" onclick="PathUI.map()">← Path</button>
-            <div class="pth-lt2"><b>${cur.icon} ${esc(cur.title)}</b><small>Level ${cur.level} · ${cur.items.length} words</small></div>
+            <div class="pth-lt2"><b>${cur.icon} ${esc(cur.title)}</b><small>Level ${levelNo(cur.level)} · ${cur.items.length} words</small></div>
             <div class="pth-steps">${st(1)}${st(2)}${st(3)}${enBtn()}</div></div><div class="pth-body">${body}</div>`;
         scheduleHydrateSyllables();
     }
@@ -208,7 +226,7 @@ const PathUI = (() => {
     function mark(ok) { const x = q.queue.shift(); if (!ok) q.queue.push(x); q.shown = false; stage3(); }
     function finishRead() {
         award({ read: true });
-        const nx = LESSONS[LESSONS.indexOf(cur) + 1];
+        const nx = LESSONS.filter(inKind)[LESSONS.filter(inKind).indexOf(cur) + 1];
         shell(`<div class="pth-done"><div class="pth-big">🏅</div><h3>Lesson complete!</h3><p class="pth-stars">${'⭐'.repeat(stars(cur.id))}</p>
             ${nx ? `<button class="btn-primary" type="button" onclick="PathUI.open('${nx.id}')">Next: ${nx.icon} ${esc(nx.title)} ▶</button>` : ''}
             <button class="btn-secondary" type="button" onclick="PathUI.map()">Back to path</button></div>`);
@@ -223,13 +241,13 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=21')).json();
+            DATA = await (await fetch('./data/word_path.json?v=22')).json();
             buildLessons();
-        } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Try the Practice sheets tab.</p>'; return; }
+        } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Please refresh.</p>'; return; }
         renderMap();
     }
     return {
-        show() { init().then(() => { if (DATA && view === 'map') renderMap(); }); },
+        show(k) { if (k && k !== kind) { kind = k; view = 'map'; openLevel = null; } init().then(() => { if (DATA && view === 'map') renderMap(); }); },
         map() { renderMap(); }, open, hear, go, pick, playQ, check, mark,
         toggleEn() { showEn = !showEn; try { localStorage.setItem(KEY_EN, showEn ? '1' : '0'); } catch {} view === 'map' ? renderMap() : renderLesson(); },
         toggle(n) { openLevel = openLevel === n ? 0 : n; renderMap(); }
