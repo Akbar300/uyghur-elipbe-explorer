@@ -883,7 +883,7 @@
             const card = document.createElement('div');
             card.className = 'kid-card';
             const slug = audioName(item.uly.split('/')[0]);
-            card.onclick = () => playHybridAudio(`./audio/examples/${slug}.mp3`, item.uly.split('/')[0].trim());
+            card.onclick = () => playHybridAudio(item.a ? './' + item.a : `./audio/examples/${slug}.mp3`, item.uly.split('/')[0].trim());
             card.innerHTML = `
                 ${kidPic(item, themeKey)}
                 <div class="kid-uy uy-text">${formatUyghurHTML(item.uy)}</div>
@@ -901,7 +901,7 @@
     function loadKidPics(themeKey) {
         if (kidPics !== null) return;
         kidPics = {};
-        fetch('./data/word_path.json?v=22').then(r => r.json()).then(d => {
+        fetch('./data/word_path.json?v=23').then(r => r.json()).then(d => {
             d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
             renderKidsTheme(themeKey);
         }).catch(() => {});
@@ -1634,7 +1634,7 @@
             }
         };
         ALPHABET.forEach(l => l.words.forEach(addCandidate));
-        ['family', 'animals', 'food', 'nature', 'home', 'colors', 'numbers'].forEach(k => {
+        ['family', 'animals', 'food', 'nature', 'home', 'school', 'travel', 'music', 'colors', 'numbers'].forEach(k => {
             (KIDS_THEMES[k] || []).forEach(addCandidate);
         });
         nextBuilderWord();

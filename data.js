@@ -479,18 +479,36 @@
             { emoji: "🗺️", uy: "خەرىتە", uly: "xäritä", en: "Map" }
         ],
         home: [
-            { emoji: "👩‍🏫", uy: "ئۇستاز", uly: "ustaz", en: "Teacher / Master" },
-            { emoji: "🔤", uy: "ئېلىپبە", uly: "ëlipbä", en: "Alphabet" },
-            { emoji: "📚", uy: "ئۆگىنىش", uly: "öginish", en: "Learning" },
-            { emoji: "🎒", uy: "سومكا", uly: "somka", en: "Backpack / Bag" },
             { emoji: "🪑", uy: "ئورۇندۇق", uly: "orunduq", en: "Chair" },
             { emoji: "🛏️", uy: "كارىۋات", uly: "kariwat", en: "Bed" },
             { emoji: "🛌", uy: "يوتقان", uly: "yotqan", en: "Quilt / Blanket" },
             { emoji: "💡", uy: "لامپۇچكا", uly: "lampuchka", en: "Lightbulb" },
             { emoji: "🚪", uy: "دەرۋازا", uly: "därwaza", en: "Courtyard Gate" },
+            { emoji: "🫖", uy: "چەينەك", uly: "chäynäk", en: "Teapot" },
+        ],
+        school: [
+            { emoji: "👩‍🏫", uy: "ئۇستاز", uly: "ustaz", en: "Teacher / Master" },
+            { emoji: "🔤", uy: "ئېلىپبە", uly: "ëlipbä", en: "Alphabet" },
+            { emoji: "📚", uy: "ئۆگىنىش", uly: "öginish", en: "Learning" },
+            { emoji: "🎒", uy: "سومكا", uly: "somka", en: "Backpack / Bag" },
+            { emoji: "🗺️", uy: "خەرىتە", uly: "xäritä", en: "Map" },
+            { uy: "كىتاب", uly: "kitab", en: "book", emoji: "📚", pos: "Initial" },
+            { uy: "قەلەم", uly: "qäläm", en: "pen / pencil", emoji: "✏️", pos: "Final" },
+        ],
+        travel: [
             { emoji: "✈️", uy: "ئايروپىلان", uly: "ayropilan", en: "Airplane" },
             { emoji: "🚢", uy: "پاراخوت", uly: "paraxot", en: "Ship" },
-            { emoji: "🥁", uy: "ناغرا", uly: "naghra", en: "Naghra Drum" }
+            { emoji: "🔹", uy: "ئاپتوبۇس", uly: "aptobus", en: "Bus", a: "audio/dict/100062.mp3" },
+            { emoji: "🔹", uy: "يۈك ماشىنىسى", uly: "yük mashinisi", en: "Truck", a: "audio/anadil/c382c9867dea0a9a.mp3" },
+            { emoji: "🔹", uy: "تاكسى", uly: "taksi", en: "Taxi", a: "audio/dict/106908.mp3" },
+            { emoji: "🔹", uy: "موتسىكلىت", uly: "motosiklit", en: "Motorcycle", a: "audio/dict/126332.mp3" },
+            { emoji: "🔹", uy: "بېلەت", uly: "belet", en: "Ticket", a: "audio/anadil/99d06ea6b5920319.mp3" },
+        ],
+        music: [
+            { emoji: "🥁", uy: "ناغرا", uly: "naghra", en: "Naghra Drum" },
+            { emoji: "🔹", uy: "دۇتار", uly: "dutar", en: "Dutar", a: "audio/anadil/ab6bf2059f131196.mp3" },
+            { emoji: "🔹", uy: "مۇقام", uly: "muqam", en: "Muqam", a: "audio/anadil/c7d0a9041bb8fdeb.mp3" },
+            { emoji: "🔹", uy: "مەشرەپ", uly: "meshrep", en: "Meshrep", a: "audio/phrases/maeshraep.mp3" },
         ],
         dialogues: [
             {

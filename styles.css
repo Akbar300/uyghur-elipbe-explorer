@@ -2709,3 +2709,40 @@
         .pth-grid.wide:has(.pth-card.sent) { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 
 .kid-pic{width:96px;height:96px;object-fit:cover;border-radius:14px;display:block;margin:0 auto}
+
+/* Phones: less chrome, more content */
+@media (max-width: 600px) {
+  body { padding-left: 8px; padding-right: 8px; }
+  .atlas-ribbon { display: none; }
+  .app-topbar { padding-top: 4px; padding-bottom: 4px; margin-bottom: 6px; }
+  .app-topbar .brand-uy { font-size: 1.25rem; }
+  .app-topbar .brand-en { display: none; }
+  .app-topbar .topbar-icon-btn { width: 34px; height: 34px; }
+  #section-reading > .pronouns-intro { padding: 0; margin-bottom: 8px; background: none; border: 0; box-shadow: none; }
+  #section-reading > .pronouns-intro > div:first-child, #section-kids > .pronouns-intro > h2 { display: none; }
+  #section-reading .panel-tabs { width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  #section-reading .panel-tab { padding: 4px 2px; font-size: .74rem; min-height: 44px; }
+  #section-kids > .pronouns-intro { padding: 6px; margin-bottom: 8px; }
+  #section-kids .filter-pills { flex-wrap: nowrap; overflow-x: auto; width: 100%; justify-content: flex-start; }
+  #section-kids .filter-pills button { flex: none; white-space: nowrap; }
+  .pth-top { gap: 6px; margin-bottom: 8px; grid-template-columns: 1fr; }
+  .pth-next { padding: 8px 10px; gap: 10px; border-radius: 14px; }
+  .pth-next-ic { font-size: 1.6rem; width: 42px; height: 42px; border-radius: 12px; }
+  .pth-next-t { font-size: 1.05rem; } .pth-kicker { font-size: .66rem; } .pth-sub { display: none; }
+  .pth-score { flex-direction: row; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-radius: 14px; }
+  .pth-score b { font-size: 1rem; } .pth-score span { font-size: .72rem; } .pth-warm { margin: 0 0 0 auto; }
+  .pth-level-head { padding: 8px 10px; gap: 8px; } .pth-num { width: 30px; height: 30px; font-size: .95rem; }
+  .pth-thumbs { display: none; } .pth-lt b { font-size: .98rem; } .pth-lt small { font-size: .74rem; }
+  .pth-lessons { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 2px 8px 8px; }
+  .pth-lesson { padding: 6px 4px; font-size: .86rem; } .pth-li { font-size: 1.4rem; }
+  .pth-grid, .pth-grid.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pth-grid.wide:has(.pth-card.sent) { grid-template-columns: minmax(0, 1fr); }
+  .pth-card { padding: 8px 6px; gap: 1px; border-radius: 14px; }
+  .pth-card .pth-vis { max-width: 92px; } .pth-card .pth-vis.emoji span { font-size: 2.8rem; }
+  .pth-card .pth-word { font-size: 1.55rem; } .pth-card .pth-word.long { font-size: 1.2rem; }
+  .kids-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .kid-card { padding: 8px 6px; }
+  .kid-emoji { font-size: 2.6rem; margin: 0; }
+  .kid-card .kid-pic { width: 92px; height: 92px; }
+  .kid-uy { font-size: 1.5rem; margin: 0; }
+}

@@ -4,16 +4,16 @@ const PathUI = (() => {
         { n: 1, name: 'Start here', tip: 'Short everyday words' },
         { n: 2, name: 'One-part words', tip: 'One syllable' },
         { n: 3, name: 'Two-part words', tip: 'Two syllables' },
-        { n: 4, name: 'Longer words', tip: 'Three or more syllables' },
-        { n: 5, name: 'Little phrases', tip: 'Two or three words' },
-        { n: 6, name: 'Sentences', tip: 'Full sentences' }
+        { n: 4, name: 'Longer words', tip: 'Three or more syllables, and two-word names' },
+        { n: 5, name: 'Short sentences', tip: 'Up to three words' },
+        { n: 6, name: 'Longer sentences', tip: 'Four words or more' }
     ];
     const CORE = ['family', 'colors', 'animals', 'food', 'body']; // topics a beginner meets first
     const CORE_SIZE = 12;
     let kind = 'words'; // 'words' = levels 1-4, 'sent' = levels 5-6
     const inKind = l => (l.level >= 5) === (kind === 'sent');
     const levelNo = n => kind === 'sent' ? n - 4 : n;
-    const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','weather','questions','position','time','greetings','opposites','actions','feelings','travel','places','jobs','sports','kitchen','tech','materials','culture','letters','talk'];
+    const GROUP_ORDER = ['family','colors','numbers','ordinals','shapes','days','months','animals','food','body','clothes','home','nature','weather','questions','position','time','greetings','opposites','actions','feelings','travel','places','jobs','sports','kitchen','tech','materials','culture','school','tools','letters','talk'];
     const KEY = 'anatilPath', KEY_EN = 'anatilPathEn';
     let showEn = true; try { showEn = localStorage.getItem(KEY_EN) !== '0'; } catch {}
     const SETS = ['numbers', 'colors', 'shapes', 'days', 'months', 'ordinals', 'questions', 'position', 'weather']; // closed sets stay together in Level 1, whatever their syllable count
@@ -27,10 +27,8 @@ const PathUI = (() => {
     const clean = u => u.replace(/[^ؠ-ۿ]/g, '');
     function levelOf(x) {
         const w = wordCount(x);
-        if (x.s || w >= 2) {
-            if (w >= 4) return 6;
-            if (x.s || !SETS.includes(x.g)) return 5;
-        }
+        if (x.s) return w >= 4 ? 6 : 5; // only real sentences and expressions go under Sentences
+        if (w >= 2 && x.g !== 'numbers') return 4; // two-word names are vocabulary, not sentences
         if (w === 1 && (['colors', 'shapes', 'days'].includes(x.g) || (x.g === 'numbers' && x.n <= 10))) return 1;
         if (SETS.includes(x.g)) return 2;
         return Math.min(splitUyghurWord(clean(x.u) || x.u).length + 1, 4);
@@ -106,9 +104,10 @@ const PathUI = (() => {
         return `<div class="${cls} text"><span dir="ltr">${esc(x.e)}</span></div>`;
     }
     // Sentences (3+ words) are shown as plain text cards: no emoji or picture, just the Uyghur, the Latin and the English.
-    const textOnly = x => wordCount(x) >= 3;
+    const textOnly = x => !!x.s;
     const noPic = x => textOnly(x) || (!x.p && !x.m);
     const enLine = x => showEn ? `<div class="pth-en">${esc(x.e)}</div>` : '';
+    const unit = () => kind === 'sent' ? 'sentences' : 'words';
     const enBtn = () => `<button class="btn-secondary pth-en-btn" type="button" onclick="PathUI.toggleEn()" title="Show or hide the English labels">🌐 English: ${showEn ? 'on' : 'off'}</button>`;
     const wordHTML = x => `<div class="pth-word uy-text ${wordCount(x) > 1 ? 'long' : ''}" dir="rtl" lang="ug">${formatUyghurHTML(x.u, true)}</div>`;
 
@@ -123,7 +122,7 @@ const PathUI = (() => {
             <div class="pth-next" onclick="PathUI.open('${nx.id}')">
                 <div class="pth-next-ic">${nx.icon}</div>
                 <div><div class="pth-kicker">Next up · Level ${levelNo(nx.level)}</div><div class="pth-next-t">${esc(nx.title)}</div>
-                <div class="pth-sub">${nx.items.length} words · see it, hear it, read it</div></div>
+                <div class="pth-sub">${nx.items.length} ${unit()}</div></div>
                 <button class="btn-primary pth-go" type="button">Start ▶</button>
             </div>
             <div class="pth-score"><b>⭐ ${got}</b><span>of ${total} stars</span>
@@ -143,7 +142,7 @@ const PathUI = (() => {
             if (isOpen) h += `<div class="pth-lessons">` + ls.map(l => {
                 const s = stars(l.id);
                 return `<button class="pth-lesson ${done(l.id) ? 'done' : ''} ${nx.id === l.id ? 'next' : ''}" type="button" onclick="PathUI.open('${l.id}')">
-                    <span class="pth-li">${l.icon}</span><b>${esc(l.title)}</b><small>${l.items.length} words</small>
+                    <span class="pth-li">${l.icon}</span><b>${esc(l.title)}</b><small>${l.items.length} ${unit()}</small>
                     <span class="pth-st">${'★'.repeat(s)}<i>${'★'.repeat(3 - s)}</i></span></button>`;
             }).join('') + `</div>`;
             h += `</section>`;
@@ -162,7 +161,7 @@ const PathUI = (() => {
     function shell(body) {
         const st = n => `<span class="pth-step ${stage === n ? 'on' : stage > n ? 'ok' : ''}">${n} ${['Look & listen', 'Match', 'Read it'][n - 1]}</span>`;
         root().innerHTML = `<div class="pth-lh"><button class="btn-secondary" type="button" onclick="PathUI.map()">← Path</button>
-            <div class="pth-lt2"><b>${cur.icon} ${esc(cur.title)}</b><small>Level ${levelNo(cur.level)} · ${cur.items.length} words</small></div>
+            <div class="pth-lt2"><b>${cur.icon} ${esc(cur.title)}</b><small>Level ${levelNo(cur.level)} · ${cur.items.length} ${unit()}</small></div>
             <div class="pth-steps">${st(1)}${st(2)}${st(3)}${enBtn()}</div></div><div class="pth-body">${body}</div>`;
         scheduleHydrateSyllables();
     }
@@ -241,7 +240,7 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=22')).json();
+            DATA = await (await fetch('./data/word_path.json?v=23')).json();
             buildLessons();
         } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Please refresh.</p>'; return; }
         renderMap();
