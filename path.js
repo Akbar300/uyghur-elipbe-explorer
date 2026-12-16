@@ -240,7 +240,7 @@ const PathUI = (() => {
         if (DATA) return;
         load();
         try {
-            DATA = await (await fetch('./data/word_path.json?v=23')).json();
+            DATA = await (await fetch('./data/word_path.json?v=24')).json();
             buildLessons();
         } catch { root().innerHTML = '<p class="pth-hint">The word path could not load. Please refresh.</p>'; return; }
         renderMap();
