@@ -2628,9 +2628,20 @@
             }
         }
 
-/* seven letters per row must fit a small phone */
+.voice-busy[hidden] { display: none; }
+#uey-input { scroll-margin-top: 8px; }
+/* phone keyboard: ten keys across, short enough to see the text above it */
 @media (max-width: 700px) {
-    #kbd-panel .ug-keyboard .ug-keyboard__key { min-width: 0; flex-basis: 36px; }
+    #section-converter .converter-card { padding: 10px 6px; }
+    #section-converter h2 { font-size: 1rem !important; }
+    #section-converter #uey-input { min-height: 0; height: 110px; }
+    #kbd-panel .ug-keyboard { padding: 4px 2px; }
+    #kbd-panel .ug-keyboard__layout { display: none; }
+    #kbd-panel .ug-keyboard .ug-keyboard__key { min-width: 0; min-height: 44px; height: 44px; flex-basis: 0; padding: 0; font-family: var(--uyghur-font); font-size: 1.3rem; }
+    #kbd-panel .ug-keyboard .ug-keyboard__key[data-action] { font-family: inherit; font-size: .9rem; }
+    #kbd-panel .ug-keyboard .ug-keyboard__key[data-action="space"] { flex-grow: 4; flex-basis: 40%; }
+    #kbd-panel .ug-keyboard .ug-keyboard__key[data-action="backspace"] { flex-basis: 25%; }
+    #kbd-panel .ug-keyboard [class*="row"] { gap: 3px; margin-bottom: 4px; }
 }
 
 #section-reading .panel-tabs, #reading-build-view > button { direction: ltr; }
