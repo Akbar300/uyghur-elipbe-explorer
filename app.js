@@ -1016,7 +1016,20 @@
     }
 
     // UEY -> ULY Transliteration Engine
+    // The typing box grows with its text, so nothing is ever hidden inside it.
+    function fitInput() {
+        const el = document.getElementById('uey-input');
+        if (!el || !el.offsetParent) return;
+        el.style.height = 'auto';
+        el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    }
+    window.addEventListener('resize', fitInput);
+    // also covers opening the screen and web fonts arriving late
+    new ResizeObserver(() => requestAnimationFrame(fitInput)).observe(document.getElementById('section-converter'));
+    if (document.fonts) document.fonts.ready.then(fitInput);
+
     function convertScripts() {
+        fitInput();
         const input = document.getElementById('uey-input').value;
         const ulyMap = {
             'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',

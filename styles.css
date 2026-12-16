@@ -2634,7 +2634,7 @@
 @media (max-width: 700px) {
     #section-converter .converter-card { padding: 10px 6px; }
     #section-converter h2 { font-size: 1rem !important; }
-    #section-converter #uey-input { min-height: 0; height: 110px; }
+    #section-converter #uey-input { min-height: 110px; }
     #kbd-panel .ug-keyboard { padding: 4px 2px; }
     #kbd-panel .ug-keyboard__layout { display: none; }
     #kbd-panel .ug-keyboard .ug-keyboard__key { min-width: 0; min-height: 44px; height: 44px; flex-basis: 0; padding: 0; font-family: var(--uyghur-font); font-size: 1.3rem; }
@@ -2757,3 +2757,4 @@
   .kid-card .kid-pic { width: 92px; height: 92px; }
   .kid-uy { font-size: 1.5rem; margin: 0; }
 }
+#uey-input { overflow-y: hidden; resize: none; }
