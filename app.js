@@ -1853,7 +1853,7 @@
         } else if (quizMode === 'form') {
             const connectables = ALPHABET.filter(l => l.med !== l.iso);
             correctItem = dueItem || connectables[Math.floor(Math.random() * connectables.length)];
-            questionEl.innerHTML = `Which letter has the medial form <span class="uy-text" style="font-size:2rem; color:var(--accent-primary);">${correctItem.med}</span>?`;
+            questionEl.innerHTML = `Which letter has this middle shape?<span class="uy-text" style="display:block; font-size:2.2rem; line-height:1.6; color:var(--accent-primary);">${correctItem.med}</span>`;
             choices = [correctItem];
             while (choices.length < 3) {
                 const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
@@ -1891,6 +1891,7 @@
                 btn.innerHTML = `<span class="uy-text" style="font-size:2.2rem; display:block;">${c.uey}</span><span style="font-size:0.85rem; color:var(--text-secondary); direction:ltr; display:block;">${c.uly}</span>`;
             }
             if (quizMode === 'sentence') btn.style.fontSize = '1.35rem';
+            optionsEl.classList.toggle('long', quizMode === 'sentence');
             btn.onclick = () => {
                 if (quizLocked) return;
                 const isRight = c === correctItem;

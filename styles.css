@@ -2758,3 +2758,20 @@
   .kid-uy { font-size: 1.5rem; margin: 0; }
 }
 #uey-input { overflow-y: hidden; resize: none; }
+
+/* Quiz: same compact look as Reading */
+#quiz-container { max-width: 640px; margin: 0 auto; padding: 0; background: none; border: 0; box-shadow: none; }
+.quiz-stats { justify-content: space-around; background: var(--bg-secondary); border: 1px solid var(--border-color); padding: 6px 10px; margin-bottom: 8px; font-size: .82rem; }
+.quiz-mode-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 4px; margin-bottom: 8px; direction: ltr; background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 14px; }
+.quiz-mode-pills button { background: none; border: 0; padding: 4px 2px; min-height: 38px; font-size: .8rem; }
+.quiz-card { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 18px; padding: 14px 12px; box-shadow: var(--shadow-sm); }
+#quiz-question { font-size: 1.1rem; margin: 0; direction: ltr; }
+#quiz-question br + .btn-primary { margin-top: 8px; }
+#quiz-question span.uy-text + br { display: none; }
+#quiz-question span.uy-text + br + .btn-primary { margin-top: 0; }
+#quiz-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
+#quiz-options .option-btn { min-width: 0; min-height: 84px; padding: 8px 6px; }
+#quiz-options:has(.option-btn:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#quiz-options.long { grid-template-columns: minmax(0, 1fr); }
+#quiz-options.long .option-btn { min-height: 56px; }
+#quiz-feedback { margin: 10px 0 0; font-weight: 700; min-height: 22px; }

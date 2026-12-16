@@ -424,18 +424,19 @@
             </div>
 
             <div class="quiz-mode-pills">
-                <button class="active" onclick="setQuizMode('letter', this)">Letter → Latin</button>
-                <button onclick="setQuizMode('pairs', this)">Sound Pairs</button>
-                <button onclick="setQuizMode('picture', this)">Picture Words</button>
+                <button class="active" onclick="setQuizMode('letter', this)">Letters</button>
+                <button onclick="setQuizMode('pairs', this)">Sound pairs</button>
+                <button onclick="setQuizMode('form', this)">Letter shapes</button>
+                <button onclick="setQuizMode('picture', this)">Words</button>
+                <button onclick="setQuizMode('pronoun', this)">Pronouns</button>
                 <button onclick="setQuizMode('sentence', this)">Sentences</button>
-                <button onclick="setQuizMode('form', this)">Positional Form</button>
-                <button onclick="setQuizMode('pronoun', this)">Native Pronouns</button>
             </div>
 
-            <h3 class="uy-text" style="margin:8px 0;">قىزىقارلىق مەشىق (Fun Practice)</h3>
-            <p id="quiz-question" style="font-size: 1.25rem; margin: 12px 0; direction: ltr;"></p>
-            <div id="quiz-options"></div>
-            <p id="quiz-feedback" style="margin-top: 16px; font-weight: 700; min-height: 24px;"></p>
+            <div class="quiz-card">
+                <p id="quiz-question"></p>
+                <div id="quiz-options"></div>
+                <p id="quiz-feedback"></p>
+            </div>
         </div>
     </section>
 
