@@ -606,20 +606,17 @@
     const player = new Audio();
     const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
     let playRequest = 0;
-    let currentVoice = localStorage.getItem('uyghurVoice') || 'native';
+    let currentVoice = localStorage.getItem('uyghurVoice') === 'soft' ? 'soft' : 'native';
 
     function resolveVoicePath(mp3Path) {
         if (currentVoice === 'soft' && mp3Path.startsWith('./audio/examples/')) {
             return mp3Path.replace('./audio/', './audio/soft/');
         }
-        if (currentVoice === 'female' && mp3Path.startsWith('./audio/examples/')) {
-            return mp3Path.replace('./audio/', './audio/female/'); // missing clips fall back to Clear Native
-        }
         return mp3Path;
     }
 
     function changeVoice(voiceMode) {
-        currentVoice = (voiceMode === 'soft' || voiceMode === 'female') ? voiceMode : 'native';
+        currentVoice = voiceMode === 'soft' ? 'soft' : 'native';
         localStorage.setItem('uyghurVoice', currentVoice);
         const sel = document.getElementById('voice-select');
         if (sel) sel.value = currentVoice;
@@ -679,13 +676,6 @@
                 if (request === playRequest) browserSpeak(ulyText);
             });
         };
-        if (currentVoice === 'female') {
-            // Anadil Female clip if there is one, otherwise the usual clip
-            player.src = `./audio/female/phrases/${audioName(ulyText)}.mp3`;
-            player.playbackRate = rateFor();
-            player.play().catch(() => { if (request === playRequest) usePhrase(); });
-            return;
-        }
         usePhrase();
     }
 
@@ -1082,8 +1072,8 @@
         // Anadil phrase clips (audio/soft/phrases) play when "Anadil Warm" is chosen, and for lines
         // with ڭ (ng), which Anadil says much better; if a line has none, the original plays.
         if (slug) {
-            const wantsAnadil = currentVoice === 'soft' || currentVoice === 'female' || cleanText.includes('ڭ');
-            const phraseCandidates = [...(currentVoice === 'female' ? [`./audio/female/phrases/${slug}.mp3`] : []), ...(wantsAnadil ? [`./audio/soft/phrases/${slug}.mp3`] : []), `./audio/phrases/${slug}.mp3`];
+            const wantsAnadil = currentVoice === 'soft' || cleanText.includes('ڭ');
+            const phraseCandidates = [...(wantsAnadil ? [`./audio/soft/phrases/${slug}.mp3`] : []), `./audio/phrases/${slug}.mp3`];
             for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, ...phraseCandidates]) {
                 try {
                     player.src = candidate;
