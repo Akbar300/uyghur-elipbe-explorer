@@ -1219,10 +1219,17 @@
 
     function getActiveReadingPool() {
         if (readingSubMode === 'rhymes') {
-            return readingDocs.filter(d => d.category === 'letter_rhymes_and_exercises');
+            return readingDocs.filter(d => d.category === 'letter_rhymes_and_exercises')
+                .sort((x, y) => ueyCompare((x.title || '').split('·')[1], (y.title || '').split('·')[1]));
         }
         return readingDocs.filter(d => d.category !== 'letter_rhymes_and_exercises');
     }
+
+    // Poems are listed in Uyghur alphabet order, not the order of the printed sheets
+    const UEY_ORDER = 'اەبپتجچخدرزژسشغفقكگڭلمنھوۇۆۈۋېىي';
+    const ueyKey = text => [...(text || '')].map(c => UEY_ORDER.indexOf(c)).filter(i => i >= 0)
+        .map(i => String.fromCharCode(65 + i)).join('') || '~';
+    const ueyCompare = (a, b) => ueyKey(a) < ueyKey(b) ? -1 : ueyKey(a) > ueyKey(b) ? 1 : 0;
 
     function renderReadingCatPills() {
         const pills = document.getElementById('reading-cat-pills');
@@ -1341,7 +1348,7 @@
             heading(box, sec.hint, 'section-hint');
             if (sec.type === 'poems') {
                 const grid = el('div', 'poem-grid', box);
-                sec.poems.forEach(poem => {
+                [...sec.poems].sort((x, y) => ueyCompare(x.title, y.title)).forEach(poem => {
                     const card = el('article', 'poem-card', grid);
                     heading(card, poem.title, 'poem-title');
                     poem.lines.forEach(tokens => tappable(card, 'poem-line', tokens));
