@@ -590,10 +590,10 @@
         if (player && !player.paused) player.playbackRate = rateFor();
     }
 
-    // MP3 file name for a ULY string; keeps a/ä, e/ë, o/ö and u/ü distinct
+    // MP3 file name for a ULY string (ULY 2008: e = ە, ë = ې). Files keep the older spelling: ae, ee, oe, ue.
     function audioName(uly) {
-        const map = { 'ä': 'ae', 'ë': 'ee', 'ö': 'oe', 'ü': 'ue' };
-        return uly.toLowerCase().replace(/[äëöü]/g, c => map[c]).replace(/[^a-z]/g, '');
+        const map = { 'e': 'ae', 'ë': 'ee', 'ö': 'oe', 'ü': 'ue' };
+        return uly.toLowerCase().replace(/[eëöü]/g, c => map[c]).replace(/[^a-z]/g, '');
     }
 
     // Hybrid Audio Pipeline: Clear Native (native letters + 244 native words + Anadil sentences)
@@ -691,7 +691,6 @@
 
         // Map ULY phonetics to closest Turkic phonetic pronunciation for clear speech synthesis
         const phonetic = ulyText
-            .replace(/ä/g, 'e')
             .replace(/ë/g, 'e')
             .replace(/gh/g, 'ğ')
             .replace(/sh/g, 'ş')
@@ -896,7 +895,7 @@
     function loadKidPics(themeKey) {
         if (kidPics !== null) return;
         kidPics = {};
-        fetch('./data/word_path.json?v=25').then(r => r.json()).then(d => {
+        fetch('./data/word_path.json?v=26').then(r => r.json()).then(d => {
             d.items.forEach(x => { if (!x.p || x.s) return; kidPics['u:' + x.u] = x.p; const e = x.e.toLowerCase().replace(/ \(.*\)$/, ''); if (!kidPics['e:' + e]) kidPics['e:' + e] = x.p; });
             renderKidsTheme(themeKey);
         }).catch(() => {});
@@ -1027,14 +1026,14 @@
         fitInput();
         const input = document.getElementById('uey-input').value;
         const ulyMap = {
-            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'ا': 'a', 'ە': 'e', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
             'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
             'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
             'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
-            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';', '«': '"', '»': '"'
         };
         // Strip word-initial hamza (ئ) before vowels, use apostrophe mid-word if needed
-        const cleaned = input.replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+        const cleaned = latinReady(input);
 
         let uly = '';
         for (const ch of cleaned) {
@@ -1049,15 +1048,23 @@
         }
     }
 
+    // ULY 2008: drop ئ at the start of a word, write ' for it inside a word, and keep
+    // two separate letters from reading as one digraph (ن+گ = n'g, س+ھ = s'h).
+    function latinReady(text) {
+        return text.replace(/[\u0640\u200c-\u200f]/g, '')
+            .replace(/(^|[^\u0621-\u064A\u0671-\u06D5])ئ/g, '$1').replace(/ئ/g, "'")
+            .replace(/ن(?=[غگ])|[سگز](?=ھ)/g, "$&'");
+    }
+
     function ueyToUly(text) {
         const ulyMap = {
-            'ا': 'a', 'ە': 'ä', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
+            'ا': 'a', 'ە': 'e', 'ب': 'b', 'پ': 'p', 'ت': 't', 'ج': 'j', 'چ': 'ch',
             'خ': 'x', 'د': 'd', 'ر': 'r', 'ز': 'z', 'ژ': 'zh', 'س': 's', 'ش': 'sh',
             'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'گ': 'g', 'ڭ': 'ng', 'ل': 'l',
             'م': 'm', 'ن': 'n', 'ھ': 'h', 'و': 'o', 'ۇ': 'u', 'ۆ': 'ö', 'ۈ': 'ü',
-            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';'
+            'ۋ': 'w', 'ې': 'ë', 'ى': 'i', 'ي': 'y', '؟': '?', '،': ',', '؛': ';', '«': '"', '»': '"'
         };
-        const cleaned = String(text).replace(/(^|[\s«"'(])ئ/g, '$1').replace(/ئ/g, "'");
+        const cleaned = latinReady(String(text));
         let out = '';
         for (const ch of cleaned) out += ulyMap[ch] !== undefined ? ulyMap[ch] : ch;
         return out;
@@ -1561,7 +1568,7 @@
     // SYLLABLE BLENDING LAB & BUILD-THE-WORD PUZZLE (قوشۇپ ئوقۇش)
     // =========================================================================
     const BLEND_VOWELS = [
-        { bare: 'ا', uly: 'a' }, { bare: 'ە', uly: 'ä' }, { bare: 'و', uly: 'o' }, { bare: 'ۇ', uly: 'u' },
+        { bare: 'ا', uly: 'a' }, { bare: 'ە', uly: 'e' }, { bare: 'و', uly: 'o' }, { bare: 'ۇ', uly: 'u' },
         { bare: 'ۆ', uly: 'ö' }, { bare: 'ۈ', uly: 'ü' }, { bare: 'ې', uly: 'ë' }, { bare: 'ى', uly: 'i' }
     ];
     const BLEND_CONSONANTS = ALPHABET.filter(l => l.type === 'consonant' && l.uey !== 'ڭ');
@@ -1751,7 +1758,7 @@
         { a: { uey: "د", uly: "d", word: "دادا", wordUly: "dada", en: "father" }, b: { uey: "ت", uly: "t", word: "تاغ", wordUly: "tagh", en: "mountain" }, label: "d vs t (د / ت)" },
         { a: { uey: "ز", uly: "z", word: "زېمىن", wordUly: "zëmin", en: "earth" }, b: { uey: "س", uly: "s", word: "سۇ", wordUly: "su", en: "water" }, label: "z vs s (ز / س)" },
         { a: { uey: "گ", uly: "g", word: "گۈل", wordUly: "gül", en: "flower" }, b: { uey: "ك", uly: "k", word: "كىتاب", wordUly: "kitab", en: "book" }, label: "g vs k (گ / ك)" },
-        { a: { uey: "غ", uly: "gh", word: "غاز", wordUly: "ghaz", en: "goose" }, b: { uey: "خ", uly: "x", word: "خەت", wordUly: "xät", en: "letter" }, label: "gh vs x (غ / خ)" },
+        { a: { uey: "غ", uly: "gh", word: "غاز", wordUly: "ghaz", en: "goose" }, b: { uey: "خ", uly: "x", word: "خەت", wordUly: "xet", en: "letter" }, label: "gh vs x (غ / خ)" },
         { a: { uey: "ج", uly: "j", word: "جام", wordUly: "jam", en: "bowl" }, b: { uey: "چ", uly: "ch", word: "چاي", wordUly: "chay", en: "tea" }, label: "j vs ch (ج / چ)" },
         { a: { uey: "ژ", uly: "zh", word: "ژۇرنال", wordUly: "zhurnal", en: "magazine" }, b: { uey: "ش", uly: "sh", word: "شىر", wordUly: "shir", en: "lion" }, label: "zh vs sh (ژ / ش)" },
         { a: { uey: "ۋ", uly: "w", word: "ۋاقىت", wordUly: "waqit", en: "time" }, b: { uey: "ف", uly: "f", word: "فانۇس", wordUly: "fanus", en: "lantern" }, label: "w vs f (ۋ / ف)" }
@@ -2026,7 +2033,7 @@
         { img: "assets/culture/items/nan.webp", uy: "نان", uly: "nan", en: "Naan Bread" },
         { img: "assets/culture/items/anar.webp", uy: "ئانار", uly: "anar", en: "Pomegranate" },
         { img: "assets/culture/items/dutar.webp", uy: "دۇتار", uly: "dutar", en: "Two-String Dutar" },
-        { img: "assets/culture/items/aetlis.webp", uy: "ئەتلەس", uly: "ätläs", en: "Atlas Silk" },
+        { img: "assets/culture/items/aetlis.webp", uy: "ئەتلەس", uly: "etles", en: "Atlas Silk" },
         { img: "assets/culture/items/chaydan.webp", uy: "چايدان", uly: "chaydan", en: "Teapot" },
         { img: "assets/culture/items/badam.webp", uy: "بادام", uly: "badam", en: "Almond Motif" },
         { img: "assets/culture/items/chapan.webp", uy: "چاپان", uly: "chapan", en: "Traditional Robe" },
