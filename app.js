@@ -9,11 +9,7 @@
     let drillQueue = [];
     let drillDone = 0;
     let drillLocked = false;
-    let quizMode = 'letter';
-    let quizScore = 0;
-    let quizStreak = 0;
     let quizLocked = false;
-    let spacedReviewQueue = [];
 
     // Safari/iOS-safe Uyghur syllable splitter & Canvas-clipped renderer
     // Keeps every Uyghur word intact (no <span> splits, no ZWJ) so cursive joining & لا ligatures never break.
@@ -1771,171 +1767,256 @@
         document.body.removeChild(temp);
     }
 
-    // Multi-mode Interactive Quiz with Spaced Repetition
-    function setQuizMode(mode, btn) {
-        quizMode = mode;
-        spacedReviewQueue = [];
-        document.getElementById('quiz-review-count').textContent = '0';
-        document.querySelectorAll('.quiz-mode-pills button').forEach(b => b.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-        startQuiz();
-    }
-
-    // Plays the sound of the current question, so the learner hears it before choosing
+    // Quiz: pick a topic, play a short round, earn stars, unlock the next level.
+    // Questions missed in a round come back once before it ends.
+    const QUIZ_TOPICS = [
+        { id: 'letter', icon: 'ئا', name: 'Letters', note: 'Sound to letter' },
+        { id: 'pairs', icon: 'ئو', name: 'Sound pairs', note: 'Tell close sounds apart' },
+        { id: 'form', icon: 'ـبـ', name: 'Letter shapes', note: 'Middle shapes' },
+        { id: 'picture', icon: '🍎', name: 'Words', note: 'Picture words' },
+        { id: 'pronoun', icon: '👋', name: 'Pronouns', note: 'I, you, we, they' },
+        { id: 'sentence', icon: '💬', name: 'Sentences', note: 'Short sentences' }
+    ];
+    const QUIZ_LEVELS = [{ name: 'Easy', choices: 2 }, { name: 'Medium', choices: 3 }, { name: 'Hard', choices: 4 }];
+    const quizStore = (key, fallback) => {
+        try { return { ...fallback, ...JSON.parse(localStorage.getItem(key) || '{}') }; } catch { return { ...fallback }; }
+    };
+    const quizSaveStore = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+    let quizStars = quizStore('anatilQuizStars', {});       // "letter:0" -> best stars
+    let quizPrefs = quizStore('anatilQuizPrefs', { length: 10, sound: true, auto: true, latin: false });
+    let quizRound = null;
+    let quizTimer = null;
     let quizSay = null;
+
     function playQuizSound() {
         if (quizSay && document.getElementById('section-quiz').classList.contains('active')) quizSay();
     }
 
+    const quizShuffle = list => {
+        const a = [...list];
+        for (let i = a.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+    };
+
+    function quizPool(topic) {
+        if (topic === 'letter') return ALPHABET;
+        if (topic === 'form') return ALPHABET.filter(l => l.med !== l.iso);
+        if (topic === 'pairs') return MINIMAL_PAIRS.flatMap(p => [{ ...p.a, other: p.b, label: p.label }, { ...p.b, other: p.a, label: p.label }]);
+        if (topic === 'pronoun') return PRONOUNS;
+        const list = topic === 'sentence'
+            ? [...KIDS_THEMES.sentences, ...Object.values(LETTER_SENTENCES).flat()]
+            : ['family', 'colors', 'animals', 'food', 'nature', 'home'].flatMap(k => KIDS_THEMES[k]);
+        return [...new Map(list.map(x => [x.uy, x])).values()];
+    }
+
+    const quizText = (topic, item) => (topic === 'letter' || topic === 'form' || topic === 'pairs') ? item.uey : item.uy;
+    const quizLatin = (topic, item) => item.uly;
+
+    function quizSpeaker(topic, item) {
+        if (topic === 'pairs') return () => playHybridAudio(`./audio/examples/${audioName(item.wordUly)}.mp3`, item.wordUly);
+        if (topic === 'letter' || topic === 'form') return () => playHybridAudio(`./audio/letters/${audioName(item.uly)}.mp3`, item.words[0].uly);
+        return () => speakUyghurPhrase(item.uly.split('/')[0].trim());
+    }
+
+    const quizEl = (tag, cls, parent, text) => {
+        const node = document.createElement(tag);
+        if (cls) node.className = cls;
+        if (text !== undefined) node.textContent = text;
+        if (parent) parent.appendChild(node);
+        return node;
+    };
+    const quizButton = (cls, parent, text, onClick) => {
+        const b = quizEl('button', cls, parent, text);
+        b.type = 'button';
+        b.onclick = onClick;
+        return b;
+    };
+    const quizStarText = n => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+    const quizUnlocked = (topic, level) => level === 0 || (quizStars[`${topic}:${level - 1}`] || 0) >= 2;
+
+    function quizClear() {
+        clearTimeout(quizTimer);
+        quizSay = null;
+        const box = document.getElementById('quiz-container');
+        box.innerHTML = '';
+        return box;
+    }
+
+    // The first screen: topics, their levels, and settings
     function startQuiz() {
-        const questionEl = document.getElementById('quiz-question');
-        const optionsEl = document.getElementById('quiz-options');
-        const feedbackEl = document.getElementById('quiz-feedback');
-        optionsEl.innerHTML = '';
-        feedbackEl.textContent = '';
+        quizRound = null;
+        const box = quizClear();
+        const earned = Object.values(quizStars).reduce((a, b) => a + b, 0);
+        const head = quizEl('div', 'qz-head', box);
+        quizEl('h2', '', head, 'Quiz');
+        quizEl('span', 'qz-total', head, `★ ${earned} / ${QUIZ_TOPICS.length * 9}`);
+        const grid = quizEl('div', 'qz-topics', box);
+        QUIZ_TOPICS.forEach(t => {
+            const card = quizEl('div', 'qz-topic', grid);
+            const top = quizEl('div', 'qz-topic-top', card);
+            quizEl('span', 'qz-icon uy-text', top, t.icon);
+            const words = quizEl('div', '', top);
+            quizEl('strong', '', words, t.name);
+            quizEl('small', '', words, t.note);
+            const row = quizEl('div', 'qz-levels', card);
+            QUIZ_LEVELS.forEach((lv, i) => {
+                const open = quizUnlocked(t.id, i);
+                const b = quizButton('qz-level', row, '', () => quizBegin(t.id, i));
+                b.disabled = !open;
+                quizEl('span', '', b, open ? lv.name : `🔒 ${lv.name}`);
+                quizEl('span', 'qz-stars', b, quizStarText(quizStars[`${t.id}:${i}`] || 0));
+            });
+        });
+        quizEl('p', 'qz-hint', box, 'Get 2 stars (8 out of 10) to unlock the next level.');
+
+        const opts = quizEl('details', 'qz-options-box', box);
+        quizEl('summary', '', opts, 'Options');
+        const lengths = quizEl('div', 'qz-row', opts);
+        quizEl('span', '', lengths, 'Questions per round');
+        const seg = quizEl('div', 'qz-seg', lengths);
+        [5, 10, 15].forEach(n => {
+            const b = quizButton('', seg, String(n), () => {
+                quizPrefs.length = n;
+                quizSaveStore('anatilQuizPrefs', quizPrefs);
+                [...seg.children].forEach(c => c.setAttribute('aria-pressed', c === b));
+            });
+            b.setAttribute('aria-pressed', quizPrefs.length === n);
+        });
+        [['sound', 'Play the sound automatically'], ['auto', 'Go to the next question by itself'], ['latin', 'Latin letters under word answers']].forEach(([key, label]) => {
+            const row = quizEl('label', 'qz-row', opts);
+            quizEl('span', '', row, label);
+            const check = quizEl('input', '', row);
+            check.type = 'checkbox';
+            check.checked = quizPrefs[key];
+            check.onchange = () => { quizPrefs[key] = check.checked; quizSaveStore('anatilQuizPrefs', quizPrefs); };
+        });
+        quizButton('qz-reset', opts, 'Reset my stars', () => {
+            if (!confirm('Erase all quiz stars on this device?')) return;
+            quizStars = {};
+            quizSaveStore('anatilQuizStars', quizStars);
+            startQuiz();
+        });
+    }
+
+    function quizBegin(topic, level) {
+        const pool = quizPool(topic);
+        const items = quizShuffle(pool).slice(0, Math.min(quizPrefs.length, pool.length));
+        quizRound = { topic, level, pool, queue: items.map(item => ({ item, retry: false })), total: items.length,
+            at: 0, right: 0, streak: 0, missed: [] };
+        quizAsk();
+    }
+
+    function quizAsk() {
+        const r = quizRound;
+        if (r.at >= r.queue.length) return quizFinish();
+        const box = quizClear();
+        const { item, retry } = r.queue[r.at];
+        const { topic, level } = r;
         quizLocked = false;
 
-        let correctItem, choices = [];
+        const bar = quizEl('div', 'qz-bar', box);
+        quizButton('qz-quit', bar, '✕', startQuiz).setAttribute('aria-label', 'Leave this round');
+        const track = quizEl('div', 'qz-track', bar);
+        quizEl('i', '', track).style.width = `${(r.at / r.queue.length) * 100}%`;
+        quizEl('span', 'qz-count', bar, `${r.at + 1}/${r.queue.length}`);
+        const sub = quizEl('div', 'qz-sub', box);
+        quizEl('span', '', sub, `${QUIZ_TOPICS.find(t => t.id === topic).name} · ${QUIZ_LEVELS[level].name}${retry ? ' · try again' : ''}`);
+        quizEl('span', '', sub, r.streak > 1 ? `🔥 ${r.streak} in a row` : '');
 
-        // Check if any missed item is due for spaced-repetition review
-        let dueItem = null;
-        for (let i = 0; i < spacedReviewQueue.length; i++) {
-            spacedReviewQueue[i].delay -= 1;
-            if (spacedReviewQueue[i].delay <= 0 && !dueItem) {
-                dueItem = spacedReviewQueue.splice(i, 1)[0].item;
-                i--;
-            }
+        const card = quizEl('div', 'qz-card', box);
+        const ask = quizEl('div', 'qz-ask', card);
+        const listenOnly = level === 2 && (topic === 'letter' || topic === 'picture');
+        if (topic === 'pairs') quizEl('p', '', ask, `Listen. Which letter does the word start with? (${item.label})`);
+        else if (topic === 'form') { quizEl('p', '', ask, 'Which letter has this middle shape?'); quizEl('div', 'qz-big uy-text', ask, item.med); }
+        else if (topic === 'letter') quizEl('p', '', ask, listenOnly ? 'Listen. Which letter is it?' : `Which letter is “${item.uly}” (${item.ipa})?`);
+        else if (topic === 'picture') { quizEl('div', 'qz-pic', ask, item.emoji); quizEl('p', '', ask, listenOnly ? 'Listen and pick the word.' : `Which word is “${item.en}”?`); }
+        else quizEl('p', '', ask, `Which means “${item.en}”?`);
+        const say = quizSpeaker(topic, item);
+        quizSay = say;
+        quizButton('qz-listen', ask, '🔊 Listen', say);
+
+        let others;
+        if (topic === 'pairs') others = [item.other];
+        else {
+            const seen = new Set([quizText(topic, item)]);
+            const candidates = topic === 'form' ? ALPHABET : r.pool;
+            others = quizShuffle(candidates).filter(c => !seen.has(quizText(topic, c)) && seen.add(quizText(topic, c)))
+                .slice(0, QUIZ_LEVELS[level].choices - 1);
         }
-        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
-
-        if (quizMode === 'pairs') {
-            const pair = dueItem || MINIMAL_PAIRS[Math.floor(Math.random() * MINIMAL_PAIRS.length)];
-            const pickA = Math.random() < 0.5;
-            const targetSide = pickA ? pair.a : pair.b;
-            const otherSide = pickA ? pair.b : pair.a;
-            correctItem = targetSide;
-            const slug = audioName(targetSide.wordUly);
-            questionEl.innerHTML = `
-                <div style="margin-bottom:8px;">Listen to the word and pick the starting letter (<strong>${pair.label}</strong>):</div>
-                <button class="btn-primary" onclick="playHybridAudio('./audio/examples/${slug}.mp3', '${targetSide.wordUly}')">🔊 Listen to Word</button>
-            `;
-            choices = [targetSide, otherSide];
-            quizSay = () => playHybridAudio(`./audio/examples/${slug}.mp3`, targetSide.wordUly);
-        } else if (quizMode === 'pronoun') {
-            correctItem = dueItem || PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
-            questionEl.innerHTML = `Which Uyghur pronoun means <strong>"${correctItem.en}"</strong>?`;
-            choices = [correctItem];
-            while (choices.length < 3) {
-                const rand = PRONOUNS[Math.floor(Math.random() * PRONOUNS.length)];
-                if (!choices.includes(rand)) choices.push(rand);
-            }
-        } else if (quizMode === 'sentence') {
-            const allSents = [
-                ...KIDS_THEMES.sentences,
-                ...Object.values(LETTER_SENTENCES).flat()
-            ];
-            correctItem = dueItem || allSents[Math.floor(Math.random() * allSents.length)];
-            questionEl.innerHTML = `Which Uyghur sentence means <strong>"${correctItem.en}"</strong>?`;
-            choices = [correctItem];
-            while (choices.length < 3) {
-                const rand = allSents[Math.floor(Math.random() * allSents.length)];
-                if (!choices.includes(rand)) choices.push(rand);
-            }
-        } else if (quizMode === 'picture') {
-            const allKidWords = [
-                ...KIDS_THEMES.family,
-                ...KIDS_THEMES.colors,
-                ...KIDS_THEMES.animals,
-                ...KIDS_THEMES.food,
-                ...KIDS_THEMES.nature,
-                ...KIDS_THEMES.home
-            ];
-            correctItem = dueItem || allKidWords[Math.floor(Math.random() * allKidWords.length)];
-            questionEl.innerHTML = `<div style="font-size:3rem; margin-bottom:4px;">${correctItem.emoji}</div>Which Uyghur word is <strong>"${correctItem.en}"</strong>?`;
-            choices = [correctItem];
-            while (choices.length < 3) {
-                const rand = allKidWords[Math.floor(Math.random() * allKidWords.length)];
-                if (!choices.includes(rand)) choices.push(rand);
-            }
-        } else if (quizMode === 'form') {
-            const connectables = ALPHABET.filter(l => l.med !== l.iso);
-            correctItem = dueItem || connectables[Math.floor(Math.random() * connectables.length)];
-            questionEl.innerHTML = `Which letter has this middle shape?<span class="uy-text" style="display:block; font-size:2.2rem; line-height:1.6; color:var(--accent-primary);">${correctItem.med}</span>`;
-            choices = [correctItem];
-            while (choices.length < 3) {
-                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-                if (!choices.includes(rand)) choices.push(rand);
-            }
-        } else {
-            correctItem = dueItem || ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-            questionEl.innerHTML = `Which Uyghur letter corresponds to <strong>"${correctItem.uly}"</strong> (${correctItem.ipa})?`;
-            choices = [correctItem];
-            while (choices.length < 3) {
-                const rand = ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
-                if (!choices.includes(rand)) choices.push(rand);
-            }
-        }
-
-        if (quizMode !== 'pairs') {
-            const target = correctItem;
-            quizSay = (quizMode === 'letter' || quizMode === 'form')
-                ? () => playHybridAudio(`./audio/letters/${audioName(target.uly)}.mp3`, target.words[0].uly)
-                : () => speakUyghurPhrase(target.uly.split('/')[0].trim());
-            const listen = document.createElement('button');
-            listen.className = 'btn-primary';
-            listen.textContent = '🔊 Listen';
-            listen.onclick = playQuizSound;
-            questionEl.append(document.createElement('br'), listen);
-        }
-
-        choices.sort(() => Math.random() - 0.5);
-
-        choices.forEach(c => {
-            const btn = document.createElement('button');
-            btn.className = 'option-btn uy-text';
-            btn.textContent = (quizMode === 'pronoun' || quizMode === 'picture' || quizMode === 'sentence') ? c.uy : c.uey;
-            if (quizMode === 'pairs') {
-                btn.innerHTML = `<span class="uy-text" style="font-size:2.2rem; display:block;">${c.uey}</span><span style="font-size:0.85rem; color:var(--text-secondary); direction:ltr; display:block;">${c.uly}</span>`;
-            }
-            if (quizMode === 'sentence') btn.style.fontSize = '1.35rem';
-            optionsEl.classList.toggle('long', quizMode === 'sentence');
-            btn.onclick = () => {
+        const answers = quizEl('div', `qz-answers${topic === 'sentence' ? ' qz-long' : ''}`, card);
+        const feedback = quizEl('div', 'qz-feedback', card);
+        feedback.setAttribute('aria-live', 'polite');
+        const showLatin = quizPrefs.latin && !['letter', 'form', 'pairs'].includes(topic);
+        quizShuffle([item, ...others]).forEach(choice => {
+            const correct = quizText(topic, choice) === quizText(topic, item);
+            const b = quizButton('qz-answer', answers, '', () => {
                 if (quizLocked) return;
-                const isRight = c === correctItem;
-                if (isRight) {
-                    quizLocked = true;
-                    btn.classList.add('correct');
-                    quizScore += 10;
-                    quizStreak += 1;
-                    feedbackEl.textContent = quizMode === 'pairs'
-                        ? `توغرا! ${c.word} (${c.wordUly} — ${c.en})`
-                        : "توغرا! ناھايىتى ياخشى! (Correct!)";
-                    if (quizStreak > 0 && quizStreak % 5 === 0) {
-                        setTimeout(() => openCelebration(
-                            `${quizStreak} in a Row!`,
-                            `Amazing focus — your score is now ${quizScore} points!`,
-                            () => { closeCelebration(); startQuiz(); },
-                            'Next Question →'
-                        ), 650);
-                    } else {
-                        setTimeout(startQuiz, 1200);
-                    }
+                quizLocked = true;
+                [...answers.children].forEach(c => { c.disabled = true; if (c.dataset.correct) c.classList.add('right'); });
+                if (correct) {
+                    r.streak += 1;
+                    if (!retry) r.right += 1;
                 } else {
-                    btn.classList.add('wrong');
-                    quizStreak = 0;
-                    // Resurface missed item 2 questions later until mastered
-                    if (!spacedReviewQueue.some(q => q.item === correctItem)) {
-                        spacedReviewQueue.push({ item: correctItem, delay: 2 });
-                        document.getElementById('quiz-review-count').textContent = spacedReviewQueue.length;
+                    b.classList.add('wrong');
+                    r.streak = 0;
+                    if (!retry) {
+                        r.missed.push(item);
+                        r.queue.push({ item, retry: true });
                     }
-                    feedbackEl.textContent = "قايتا سىناپ بېقىڭ (Try Again — we'll review this soon!)";
                 }
-                document.getElementById('quiz-score').textContent = quizScore;
-                document.getElementById('quiz-streak').textContent = quizStreak;
-            };
-            optionsEl.appendChild(btn);
+                feedback.className = `qz-feedback ${correct ? 'good' : 'bad'}`;
+                const line = quizEl('p', '', feedback);
+                quizEl('strong', '', line, correct ? 'توغرا! Correct' : 'Not quite');
+                const answer = topic === 'pairs' ? `${item.word} (${item.wordUly}, ${item.en})`
+                    : `${quizText(topic, item)} = ${quizLatin(topic, item)}${item.en ? `, ${item.en}` : ''}`;
+                quizEl('span', '', line, answer);
+                const next = () => { r.at += 1; quizAsk(); };
+                const wait = correct && quizPrefs.auto;
+                if (wait) quizTimer = setTimeout(next, 1300);
+                else {
+                    quizButton('qz-next', feedback, 'Next →', next);
+                    if (!correct) say();
+                }
+            });
+            if (correct) b.dataset.correct = '1';
+            quizEl('span', 'uy-text', b, quizText(topic, choice)).dir = 'rtl';
+            if (showLatin) quizEl('small', '', b, quizLatin(topic, choice));
         });
-        playQuizSound();
+        if (quizPrefs.sound) playQuizSound();
+    }
+
+    function quizFinish() {
+        const r = quizRound;
+        const box = quizClear();
+        const score = r.right / r.total;
+        const stars = score === 1 ? 3 : score >= 0.8 ? 2 : score >= 0.5 ? 1 : 0;
+        const key = `${r.topic}:${r.level}`;
+        if (stars > (quizStars[key] || 0)) {
+            quizStars[key] = stars;
+            quizSaveStore('anatilQuizStars', quizStars);
+        }
+        const card = quizEl('div', 'qz-card qz-end', box);
+        quizEl('div', 'qz-end-stars', card, quizStarText(stars));
+        quizEl('h2', '', card, stars === 3 ? 'ئاپىرىن! Perfect!' : stars === 2 ? 'Very good!' : stars === 1 ? 'Good start' : 'Keep practicing');
+        quizEl('p', '', card, `${r.right} of ${r.total} right on the first try`);
+        if (r.missed.length) {
+            quizEl('p', 'qz-hint', card, 'Tap to hear the ones you missed');
+            const list = quizEl('div', 'qz-missed', card);
+            r.missed.forEach(item => {
+                const b = quizButton('', list, '', quizSpeaker(r.topic, item));
+                quizEl('span', 'uy-text', b, quizText(r.topic, item)).dir = 'rtl';
+                quizEl('small', '', b, quizLatin(r.topic, item));
+            });
+        }
+        const actions = quizEl('div', 'qz-actions', card);
+        if (r.level < 2 && quizUnlocked(r.topic, r.level + 1)) {
+            quizButton('qz-next', actions, `Next level: ${QUIZ_LEVELS[r.level + 1].name} →`, () => quizBegin(r.topic, r.level + 1));
+        }
+        quizButton(actions.children.length ? 'qz-plain' : 'qz-next', actions, 'Play again', () => quizBegin(r.topic, r.level));
+        quizButton('qz-plain', actions, 'All topics', startQuiz);
     }
 
     // Everyday Traditions & Words 12-Item Illustrated Deck (cropped hand-painted artwork from cultural-poster.jpg)

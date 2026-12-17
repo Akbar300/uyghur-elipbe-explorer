@@ -416,28 +416,7 @@
 
     <!-- SECTION 5: PRACTICE QUIZ -->
     <section id="section-quiz" class="view-section">
-        <div id="quiz-container">
-            <div class="quiz-stats">
-                <span>Score: <strong id="quiz-score">0</strong></span>
-                <span>Review Queue: <strong id="quiz-review-count">0</strong></span>
-                <span>Streak: <strong id="quiz-streak">0</strong> 🔥</span>
-            </div>
-
-            <div class="quiz-mode-pills">
-                <button class="active" onclick="setQuizMode('letter', this)">Letters</button>
-                <button onclick="setQuizMode('pairs', this)">Sound pairs</button>
-                <button onclick="setQuizMode('form', this)">Letter shapes</button>
-                <button onclick="setQuizMode('picture', this)">Words</button>
-                <button onclick="setQuizMode('pronoun', this)">Pronouns</button>
-                <button onclick="setQuizMode('sentence', this)">Sentences</button>
-            </div>
-
-            <div class="quiz-card">
-                <p id="quiz-question"></p>
-                <div id="quiz-options"></div>
-                <p id="quiz-feedback"></p>
-            </div>
-        </div>
+        <div id="quiz-container"></div>
     </section>
 
     <!-- SECTION 6: CULTURE & TRADITIONS SAMPLER (تۇرمۇش ۋە سەنئەت) -->
@@ -464,7 +443,7 @@
                 <div class="culture-card">
                     <img class="culture-photo" src="assets/culture/kids-dance-photo.webp" loading="lazy" onclick="openLightboxBySrc(this.getAttribute('src'))" alt="Uyghur children dancing in a sunlit courtyard with traditional Dap drum">
                     <strong class="uy-text" style="font-size:1.05rem; color:var(--accent-teal); display:block;">مۇزىكا ۋە ئۇسسۇل — Music &amp; Dance</strong>
-                    <span dir="ltr" style="font-size:0.82rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate; margin-top:2px;">Complete any letter drill or 5-streak in Quiz to earn an <strong>ئاپىرىن! (Bravo!)</strong> celebration.</span>
+                    <span dir="ltr" style="font-size:0.82rem; color:var(--text-secondary); display:inline-block; unicode-bidi:isolate; margin-top:2px;">Complete any letter drill to earn an <strong>ئاپىرىن! (Bravo!)</strong> celebration.</span>
                 </div>
 
                 <div class="culture-card">
