@@ -606,17 +606,22 @@
     const player = new Audio();
     const SILENCE = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
     let playRequest = 0;
-    let currentVoice = localStorage.getItem('uyghurVoice') === 'soft' ? 'soft' : 'native';
+    const VOICES = ['native', 'soft', 'female'];
+    let currentVoice = VOICES.includes(localStorage.getItem('uyghurVoice')) ? localStorage.getItem('uyghurVoice') : 'native';
 
     function resolveVoicePath(mp3Path) {
         if (currentVoice === 'soft' && mp3Path.startsWith('./audio/examples/')) {
             return mp3Path.replace('./audio/', './audio/soft/');
         }
+        if (currentVoice === 'female') {
+            // Missing clips fall back to the usual file
+            return mp3Path.replace(/^\.\/audio\/(examples|phrases|anadil|dict)\//, './audio/female/$1/');
+        }
         return mp3Path;
     }
 
     function changeVoice(voiceMode) {
-        currentVoice = voiceMode === 'soft' ? 'soft' : 'native';
+        currentVoice = VOICES.includes(voiceMode) ? voiceMode : 'native';
         localStorage.setItem('uyghurVoice', currentVoice);
         const sel = document.getElementById('voice-select');
         if (sel) sel.value = currentVoice;
@@ -676,7 +681,11 @@
                 if (request === playRequest) browserSpeak(ulyText);
             });
         };
-        usePhrase();
+        const preferred = resolveVoicePath(phrasePath);
+        if (preferred === phrasePath) return usePhrase();
+        player.src = preferred;
+        player.playbackRate = rateFor();
+        player.play().catch(() => { if (request === playRequest) usePhrase(); });
     }
 
     function browserSpeak(ulyText) {
@@ -1074,7 +1083,8 @@
         if (slug) {
             const wantsAnadil = currentVoice === 'soft' || cleanText.includes('ڭ');
             const phraseCandidates = [...(wantsAnadil ? [`./audio/soft/phrases/${slug}.mp3`] : []), `./audio/phrases/${slug}.mp3`];
-            for (const candidate of [resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, ...phraseCandidates]) {
+            const femaleFirst = currentVoice === 'female' ? [`./audio/female/examples/${slug}.mp3`, `./audio/female/phrases/${slug}.mp3`] : [];
+            for (const candidate of [...femaleFirst, resolveVoicePath(`./audio/examples/${slug}.mp3`), `./audio/examples/${slug}.mp3`, ...phraseCandidates]) {
                 try {
                     player.src = candidate;
                     player.playbackRate = rateFor();

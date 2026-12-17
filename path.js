@@ -87,7 +87,10 @@ const PathUI = (() => {
     // Voice switch: "Anadil Warm" prefers the Anadil clip (a2) when a word has both; "Clear Native" keeps the main clip (a).
     function clipFor(x) {
         const soft = typeof currentVoice !== 'undefined' && currentVoice === 'soft';
-        return (soft && x.a2) ? x.a2 : x.a;
+        // Female has no copy of most dictionary recordings, so use the Anadil take (a2) for those words
+        const female = typeof currentVoice !== 'undefined' && currentVoice === 'female';
+        const useA2 = x.a2 && (soft || (female && String(x.a).startsWith('audio/dict/')));
+        return useA2 ? x.a2 : x.a;
     }
     function play(x) {
         const p = clipFor(x);
